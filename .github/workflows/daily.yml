@@ -1,0 +1,52 @@
+name: Daily scan
+on:
+  schedule:
+    # UTC. 12:47 is 18:17 in India and 16:47 in Dubai. The second run only scans if the first did not work.
+    - cron: "47 12 * * 1-5"
+    - cron: "17 15 * * 1-5"
+    # Live prices about every 15 minutes while NSE is open, and once after the close.
+    - cron: "5,20,35,50 4-9 * * 1-5"
+    - cron: "20 10 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: scan
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Scan and build the page
+        run: python run_daily.py ${{ github.event_name == 'workflow_dispatch' && '--force' || (github.event.schedule == '5,20,35,50 4-9 * * 1-5' || github.event.schedule == '20 10 * * 1-5') && '--live' || '' }}
+      - name: Save results and history
+        run: |
+          [ -d data ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/*.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Daily scan results"
+          git pull --rebase origin main
+          git push
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Report a failed scan
+        run: test ! -f scan_failed

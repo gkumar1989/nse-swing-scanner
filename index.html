@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSE Swing Scanner</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b6b50">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#17211d;--mute:#5d6b65;--line:#dbe2de;--accent:#0b6b50;--on:#fff;--up:#0a7a45;--down:#bb2f2f;--warn:#fff3d6;--warnink:#6b4a00;--swing:#2458c7;--short:#b95a00;--pat:#c2188b;--ma1:#8a4fc4;--ma2:#7d8a84}
+@media(prefers-color-scheme:dark){:root{--bg:#111714;--card:#1a221e;--ink:#e9efec;--mute:#9daca5;--line:#2d3833;--accent:#5fd0a8;--on:#0d1a15;--up:#59cf93;--down:#ff8b85;--warn:#3a2f12;--warnink:#f5d88d;--swing:#86aeff;--short:#ffae5c;--pat:#ff7ccb;--ma1:#cda2f5;--ma2:#8b9992}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main,.top{max-width:1180px;margin:auto;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}p{margin:6px 0}
+.mute{color:var(--mute);font-size:14px}.up{color:var(--up)}.down{color:var(--down)}
+nav{display:flex;gap:0;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:14px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav button{border:0;background:none;border-radius:0;padding:0 12px;white-space:nowrap;color:var(--mute);border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--accent)}
+.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+.notice{background:var(--warn);color:var(--warnink);padding:10px 14px;border-radius:8px;margin-bottom:14px}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+label{font-size:13px;color:var(--mute);display:block}
+input,select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 10px;margin-top:3px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.row>div{min-width:0}.name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row>.price{flex:none}.why ul{margin:6px 0;padding-left:18px;font-size:14px}.price{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.price b{font-size:18px}
+svg{display:block}.spark{width:100%;height:54px;margin:10px 0}
+#graph{width:min(96vw,1000px);max-height:96dvh;padding:16px;overflow:auto}#plot{margin:8px 0;touch-action:pan-y}#plot text{font-size:12px;fill:var(--mute)}
+.seg{display:flex;gap:8px;margin-top:12px}.seg button{flex:1}.seg button[aria-pressed=true]{border:2px solid var(--accent);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin:0}
+dt{font-size:12px;color:var(--mute)}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.plan{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}.why p{font-size:14px}
+.actions{display:flex;gap:8px;margin-top:14px}.actions>*{flex:1}
+a.btn{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(92vw,400px);padding:20px}
+dialog::backdrop{background:#0008}dialog label{margin-top:12px}
+ol li{margin:8px 0}
+@media(min-width:760px){.controls{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>NSE Swing Scanner</h1>
+  <div class="mute" id="stamp">Loading…</div>
+  <nav role="tablist">
+    <button role="tab" data-tab="scan" aria-selected="true">Scan</button>
+    <button role="tab" data-tab="results" aria-selected="false">Results</button>
+    <button role="tab" data-tab="trades" aria-selected="false">My trades</button>
+    <button role="tab" data-tab="rules" aria-selected="false">Rules</button>
+  </nav>
+</div>
+<main>
+  <div id="notice" class="notice" hidden></div>
+  <section id="scan">
+    <div class="controls">
+      <label>Trade type<select id="type"><option value="swing">Swing</option><option value="short">Short term</option></select></label>
+      <label>Show<select id="show"><option value="98">98% on both</option><option value="90">90% on both</option><option value="80">80% on both</option><option value="setup">Any setup</option><option value="0">All 10 rules</option><option value="1">Missed one rule</option></select></label>
+      <label>Sort by<select id="sort"><option value="score">Best scores</option><option value="vol">Volume rise</option><option value="near">Nearest to high</option><option value="risk">Smallest risk</option><option value="cap">Market cap</option></select></label>
+      <label>Capital (₹)<input id="capital" type="number" min="0" inputmode="numeric"></label>
+      <label>Risk per trade (%)<input id="risk" type="number" min="0" max="100" step="0.25" inputmode="decimal"></label>
+      <label>Search<input id="search" type="search" placeholder="Name or pattern"></label>
+    </div>
+    <div class="mute" id="count"></div>
+    <div class="grid" id="list"></div>
+  </section>
+  <section id="results" hidden>
+    <div class="controls">
+      <label>Picks<select id="src"><option value="strict">Screened at 98%</option><option value="live">All new setups</option><option value="replay">Past replay</option></select></label>
+      <label>Show<select id="stat"><option value="">All results</option><option value="target">Target reached</option><option value="stop">Stop loss hit</option><option value="time">Time ended</option><option value="open">Open</option><option value="waiting">Waiting for entry</option><option value="expired">Not entered</option></select></label>
+    </div>
+    <p class="mute" id="srcNote"></p>
+    <h2>Latest trading day</h2><div id="today"></div><div class="grid" id="stats"></div>
+    <h2 style="margin-top:22px">Which patterns worked</h2><div id="byPattern"></div>
+    <h2 style="margin-top:22px">Picks</h2><div class="grid" id="picks"></div>
+    <h2 style="margin-top:22px">Changes to the logic</h2><div id="changes"></div>
+  </section>
+  <section id="trades" hidden><p class="mute">Trades are saved only in this browser. Prices are today's when available, otherwise the last close.</p><div class="grid" id="tradeList"></div></section>
+  <section id="rules" hidden class="card">
+    <h2>Scan rules</h2><ol id="ruleList"></ol>
+    <h2>How the trade plan is worked out</h2>
+    <div id="logic"></div>
+    <h2>Chart patterns</h2>
+    <p><b>Swing:</b> cup and handle, volatility contraction, ascending triangle, double bottom, flat base, and retests of a fair value gap or order block.</p>
+    <p><b>Short term:</b> bull flag, liquidity sweep, and retests of a fair value gap, an order block or the 20 EMA. A retest must end with a hammer, a bullish engulfing candle or a strong close.</p>
+    <h2>Price-action terms</h2>
+    <p><b>Fair value gap (FVG):</b> a strong candle moves so fast that it leaves prices where the candles on each side did not trade. Price often returns there.</p>
+    <p><b>Order block (OB):</b> the last falling candle before a strong rise that broke a recent high.</p>
+    <p><b>Liquidity sweep:</b> price dips below an earlier low, where many stop orders sit, then closes back above it.</p>
+    <h2>Ten confirming checks</h2>
+    <p>RSI (14) between 50 and 75, MACD above its signal line, ADX (14) at 20 or more with buyers stronger, price above the 20 EMA, rising volume, OBV above its 20-day average, Supertrend up, price above VWAP, a recent break of structure, and a pullback of no more than 61.8% (Fibonacci).</p>
+    <h2>Ten fundamental checks</h2>
+    <p>Return on equity 15% or more, debt to equity 1 or less, quarterly sales and profit each up 10% or more over a year, net margin 8% or more, positive cash from the business, current ratio 1 or more, P/E up to 40, higher yearly profit than at the start of the last 3 reports, and no loss in the last 4 quarters.</p>
+    <p>Debt, cash and current ratio are skipped for banks and finance companies. Missing data counts as not confirmed.</p>
+    <h2>What 98% means</h2>
+    <p>The score is the share of checks passed. With 10 checks, 98% means passing all of them, on both sides. <b>It is not a 98% chance of profit.</b> The Results tab shows how often these shares really reach their targets.</p>
+    <p class="mute">These are calculations, not advice. Gaps can cause bigger losses than planned. Check the chart, news and results dates before trading.</p>
+  </section>
+</main>
+<dialog id="graph"><div class="row"><div><h2 id="gTitle"></h2><div class="mute" id="gRead"></div></div><button id="gClose">Close</button></div>
+  <div class="seg"><button data-type="swing">Swing</button><button data-type="short">Short term</button></div>
+  <div id="plot"></div>
+  <div class="legend"><span><i style="background:var(--pat)"></i>Chart pattern</span><span><i style="background:var(--short)"></i>20 EMA</span><span><i style="background:var(--swing)"></i>50 EMA</span><span><i style="background:var(--ma1)"></i>150 SMA</span><span><i style="background:var(--ma2)"></i>200 SMA</span><span><i style="background:var(--down)"></i>VWAP</span><span>Shaded boxes: FVG and order block (OB)</span><span>Dotted: support or resistance</span></div>
+  <dl class="plan" id="gPlan"></dl><div class="why" id="gWhy"></div>
+  <div class="actions"><a class="btn" id="gLink" target="_blank" rel="noopener">TradingView</a><button class="primary" id="gAdd">Add trade</button></div>
+</dialog>
+<dialog id="dlg"><form method="dialog"><h2 id="dTitle"></h2>
+  <label>Buy price (₹)<input name="entry" type="number" step="0.01" min="0.01" required></label>
+  <label>Quantity<input name="qty" type="number" step="1" min="1" required></label>
+  <label>Stop (₹)<input name="stop" type="number" step="0.01" min="0.01" required></label>
+  <label>Target (₹)<input name="target" type="number" step="0.01" min="0.01" required></label>
+  <div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary" value="save">Save trade</button></div>
+</form></dialog>
+<script>
+const RULES=["Market cap above ₹500 crore","Today's traded value above ₹1 crore","50 EMA above 150 SMA","150 SMA above 200 SMA","Close above 50 EMA","200 SMA rising every day for 20 days","Close at least 30% above the 52-week low","Close not more than 15% below the 52-week high","Close below the 52-week high","5-day average volume at least 1.5 times the 20-day average"];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const n=(v,d=2)=>Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+let picked=false,data={},trades=load("trades",[]),editing=null;
+const set=load("settings",{capital:100000,risk:1});$("type").value=set.type||"swing";$("capital").value=set.capital;$("risk").value=set.risk;
+$("ruleList").innerHTML=RULES.map(r=>`<li>${r}</li>`).join("");
+
+const live=s=>data.live&&data.live.date>data.date?data.live.prices[s]:null;
+const clock=()=>{const d=new Date(Date.now()+19800000),m=d.getUTCHours()*60+d.getUTCMinutes(),w=d.getUTCDay();return w>0&&w<6&&m>=555&&m<=930};
+function stamp(){
+  if(!data.date)return "No results yet";
+  const long=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  if(data.live&&data.live.date>data.date)return `Today's prices as of ${data.live.at.slice(11,16)} India time (can be 15 minutes or more late). Setups use closing prices of ${long(data.date)}.`;
+  return `${clock()?"Today's prices are not available right now. ":"Market closed. "}Showing closing prices of ${long(data.date)}.`;
+}
+function liveNote(r,p){
+  const q=live(r.symbol);if(!q||!p)return "";
+  const[,hi,lo]=q,t=hi>=p.entry&&lo<=p.stop?["down","Today's price touched both the entry and the stop loss"]:lo<=p.stop?["down","Fell to the stop loss level today, so this setup has failed"]:hi>=p.target?["up","Reached the target level today"]:hi>=p.entry?["up","Moved above the entry today"]:["mute",`Still ${n((p.entry/q[0]-1)*100,1)}% below the entry`];
+  return `<p class="${t[0]}"><b>${t[1]}</b></p>`;
+}
+function priceBox(r){
+  const q=live(r.symbol),c=q?q[0]:r.close,ch=q?(q[0]/r.close-1)*100:r.change;
+  return `<div class="price"><b>₹${n(c)}</b><div class="${ch<0?"down":"up"}">${ch>0?"+":""}${n(ch)}%</div><div class="mute">${q?"Today":"Last close"}</div></div>`;
+}
+function plan(r){
+  const x=r.plans[$("type").value];if(!x)return null;
+  const{entry,stop,target}=x,per=entry-stop,cap=+$("capital").value||0,risk=cap*(+$("risk").value||0)/100;
+  return{entry,stop,target,pct:per/entry*100,rr:(target-entry)/per,qty:Math.floor(Math.min(risk/per,cap/entry))};
+}
+const tech=(r,t=$("type").value)=>r.plans[t]?r.plans[t].score/r.plans[t].checks.length*100:0;
+const both=r=>Math.min(tech(r),r.funda?.score??0);
+const planItems=p=>item("Entry above","₹"+n(p.entry))+item("Stop loss","₹"+n(p.stop))+item("Target","₹"+n(p.target))+item("Risk",n(p.pct,1)+"%")+item("Gain : risk",n(p.rr,1)+" : 1")+item("Quantity",n(p.qty,0));
+const fund=r=>r.funda?`<p><b>Fundamentals: ${r.funda.score}%</b>${r.funda.sector?` (${esc(r.funda.sector)})`:""}</p><ul>${r.funda.checks.map(c=>`<li><b class="${c[0]===true?"up":c[0]===false?"down":"mute"}">${c[0]===true?"Yes":c[0]===false?"No":c[0]===null?"Skipped":"No data"}</b> ${esc(c[1])}</li>`).join("")}</ul>`:`<p><b>Fundamentals:</b> ${r.failed.length?"checked only for stocks that pass all 10 rules.":"could not be checked today, so this stock is not counted as screened."}</p>`;
+const why=r=>whyTech(r)+fund(r);
+const whyTech=r=>{const x=r.plans[$("type").value];if(!x)return `<p><b>No ${NAME[$("type").value].toLowerCase()} setup.</b> ${esc(r.noPlan[$("type").value])} Wait for a better setup.</p>`;
+  return `<p><b>Pattern:</b> ${x.pattern}, confirmed by ${x.score} of ${x.checks.length} checks.</p><p><b>Entry:</b> ${x.why.entry}</p><p><b>Stop loss:</b> ${x.why.stop}</p><p><b>Target:</b> ${x.why.target}</p><p><b>Technical checks: ${n(x.score/x.checks.length*100,0)}%</b></p><ul>${x.checks.map(c=>`<li><b class="${c[0]?"up":"down"}">${c[0]?"Yes":"No"}</b> ${c[1]}</li>`).join("")}</ul>`};
+const NAME={swing:"Swing",short:"Short term"},dt=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+const LABEL={target:"Target reached",stop:"Stop loss hit",time:"Time ended",open:"Open",waiting:"Waiting for entry",expired:"Not entered",missed:"Not entered"};
+const sign=(v,d=1)=>(v>0?"+":v<0?"−":"")+n(Math.abs(v),d);
+const logicText=v=>`at least ${v.score} of 10 checks must confirm, the stop sits ${v.buf} ATR below support, and the target must be at least ${v.rr} times the risk`;
+function story(p){
+  if(p.status==="waiting")return `Picked on ${dt(p.date)}. The price has not moved above the entry yet.`;
+  if(p.status==="expired")return `The price did not reach the entry in time, so there was no trade.`;
+  if(p.status==="missed")return `The price opened beyond the target on ${dt(p.exitDate)}, so there was no fair entry.`;
+  const a=`Entered at ₹${n(p.fill)} on ${dt(p.entered)}. `;
+  if(p.status==="open")return a+`Neither the target nor the stop has been reached.`;
+  if(p.status==="target")return a+`The price reached the target on ${dt(p.exitDate)}.`;
+  if(p.status==="stop")return a+(p.exit<p.stop?`The price opened below the stop on ${dt(p.exitDate)}, at ₹${n(p.exit)}.`:`The price fell to the stop on ${dt(p.exitDate)}.`);
+  return a+`Neither level was reached in the time allowed. Closed at ₹${n(p.exit)} on ${dt(p.exitDate)}.`;
+}
+function drawResults(){
+  const t=data.track;if(!t){$("today").innerHTML="<p>Results appear after the first scan.</p>";return}
+  const src=$("src").value,on=s=>t.picks.filter(p=>p.src===src&&p.status===s&&p.exitDate===data.date),names=a=>a.length?`${a.length} (${a.slice(0,8).map(p=>esc(p.symbol)+" "+NAME[p.type].toLowerCase()).join(", ")}${a.length>8?" and more":""})`:"0";
+  const fresh=t.picks.filter(p=>p.src===src&&p.date===data.date).length;
+  $("today").innerHTML=`<p><b class="up">Target reached:</b> ${names(on("target"))}</p><p><b class="down">Stop loss hit:</b> ${names(on("stop"))}</p><p><b>Time ended:</b> ${names(on("time"))}</p><p class="mute">${fresh} new ${fresh===1?"plan was":"plans were"} added on this day. They can be checked only from the next trading day.</p>`;
+  const f=$("stat").value;
+  $("srcNote").textContent=src==="strict"?`Shares that scored ${t.strict}% or more on both technical and fundamental checks, since ${dt(t.liveFrom)}. This is your main record.`:src==="live"?`Every technical setup since ${dt(t.liveFrom)}, with any fundamental score. The larger number helps the app judge its logic.`:"What the technical rules would have picked in the 60 trading days before the app started. Fundamentals are not included, because past company data isn't available. It uses today's market caps and stock list, so it can look better than real trading.";
+  $("stats").innerHTML=["swing","short"].map(k=>{const s=t.stats[src+"-"+k];return `<article class="card"><h2>${NAME[k]}</h2>${s.done?`<p><b>${n(s.target/s.done*100,0)}% correct:</b> ${s.target} of ${s.done} finished picks reached the target.</p><p class="${s.avgPct<0?"down":"up"}">Average result ${sign(s.avgPct)}% a trade, before costs</p>`:"<p>No finished picks yet.</p>"}${s.done&&s.done<30?`<p class="mute">Fewer than 30 finished picks is too few to judge.</p>`:""}
+   <dl class="plan">${item("Target reached",s.target)}${item("Stop loss hit",s.stop)}${item("Time ended",s.time)}${item("Open",s.open)}${item("Waiting",s.waiting)}${item("Not entered",s.expired+s.missed)}</dl></article>`}).join("");
+  $("byPattern").innerHTML=Object.entries(t.patterns).filter(([k])=>k.startsWith(src+"-")).sort((a,b)=>b[1].done-a[1].done).map(([k,v])=>`<p><b>${k.slice(src.length+1)}:</b> ${v.target} of ${v.done} reached the target, average ${sign(v.avgPct)}%</p>`).join("")||"<p>No finished picks yet.</p>";
+  const rows=t.picks.filter(p=>p.src===src&&(!f||p.status===f||f==="expired"&&p.status==="missed"));
+  $("picks").innerHTML=rows.slice(0,60).map(p=>`<article class="card"><div class="row"><div><h2>${esc(p.symbol)}</h2><div class="mute">${NAME[p.type]}, ${p.pattern}, picked ${dt(p.date)}</div></div><div class="price"><b class="${p.status==="target"?"up":p.status==="stop"?"down":""}">${LABEL[p.status]}</b>${p.pct==null?"":`<div class="${p.pct<0?"down":"up"}">${sign(p.pct)}%</div>`}</div></div><dl class="plan">${item("Entry above","₹"+n(p.entry))}${item("Stop loss","₹"+n(p.stop))}${item("Target","₹"+n(p.target))}</dl><p class="mute">${story(p)}</p></article>`).join("")||"<p>No picks to show here yet.</p>";
+  if(rows.length>60)$("picks").insertAdjacentHTML("beforeend",`<p class="mute">Showing the latest 60.</p>`);
+  const weak=["swing","short"].filter(k=>t.logic[k].weak).map(k=>`<p class="notice">${NAME[k]} plans are losing on average, and none of the tested versions fixed it. Be careful with them.</p>`).join("");
+  $("changes").innerHTML=weak+`<p class="mute">After every 30 finished picks, the app checks the average result. If it is a loss, it tests 4 versions of the confirmation, stop and target settings on past picks and switches if one is clearly better.</p>`+(t.changes.map(c=>`<p><b>${dt(c.date)}, ${NAME[c.type]}:</b> ${c.changed?`changed the settings: ${logicText(t.versions[c.type][c.to])}. On ${c.n} past picks, the average moved from ${sign(c.old,2)} to ${sign(c.new,2)} times the risk.`:`picks were losing, but no version was clearly better, so nothing changed.`}</p>`).join("")||"<p>No changes so far.</p>");
+  $("logic").innerHTML=["swing","short"].map(k=>{const v=t.logic[k];return `<p><b>${NAME[k]}:</b> a chart pattern gives the breakout level for the entry and the support for the stop. The target is the size of the pattern, or the next resistance. ${logicText(v)[0].toUpperCase()+logicText(v).slice(1)}. The entry is valid for ${v.wait} trading days and a trade lasts at most ${v.hold}.</p>`}).join("")+`<p class="mute">If the stop and target are both touched on one day, the app counts it as a stop loss.</p>`;
+}
+let shown=null;
+function drawGraph(){
+  const r=shown,k=r.chart,type=$("type").value,x=r.plans[type],p=plan(r),L=k.c.length;
+  for(const b of document.querySelectorAll("[data-type]"))b.setAttribute("aria-pressed",b.dataset.type===type);
+  $("gTitle").textContent=r.symbol+(x?": "+x.pattern:": no setup");$("gPlan").innerHTML=p?planItems(p):"";$("gWhy").innerHTML=why(r);$("gAdd").hidden=!p;
+  $("gLink").href="https://www.tradingview.com/chart/?symbol=NSE:"+encodeURIComponent(r.symbol.replace(/[-&]/g,"_"));
+  const W=$("plot").clientWidth,small=W<600,H=small?480:580,G=p?108:62,N=Math.min(L,Math.max(small?60:110,x?L-x.start+6:0)),s=L-N,future=p?Math.round(N*.12):1,step=(W-G)/(N+future),PH=H-186,X=i=>(i-s+.5)*step;
+  const idx=[...Array(N).keys()].map(i=>i+s),lo0=Math.min(...idx.map(i=>k.l[i]),p?p.stop:1/0),hi0=Math.max(...idx.map(i=>k.h[i]),p?p.target:0),pad=(hi0-lo0)*.05,lo=lo0-pad,hi=hi0+pad,Y=v=>8+(hi-v)/(hi-lo)*(PH-8),vm=Math.max(...idx.map(i=>k.v[i]),1),x0=X(L-1)+step/2,w=Math.max(1,step*.64);
+  const line=(a,y,c)=>`<polyline fill="none" stroke="var(--${c})" stroke-width="1.5" points="${idx.filter(i=>a[i]!=null).map(i=>X(i)+","+y(a[i])).join(" ")}"/>`;
+  let o="";
+  if(p)o+=`<rect x="${x0}" y="${Y(p.target)}" width="${W-G-x0}" height="${Y(p.entry)-Y(p.target)}" fill="var(--up)" opacity=".16"/><rect x="${x0}" y="${Y(p.entry)}" width="${W-G-x0}" height="${Y(p.stop)-Y(p.entry)}" fill="var(--down)" opacity=".16"/>`;
+  if(x)for(const[z]of x.zones)if(z>lo&&z<hi)o+=`<path d="M0 ${Y(z)}H${W-G}" stroke="var(--mute)" stroke-dasharray="1 4" stroke-width="1.5"/>`;
+  if(x)for(const[t,j,a,b]of x.boxes)if(b>lo&&a<hi){const q=Math.max(0,X(j)-step/2),c=t==="FVG"?"swing":"ma1";o+=`<rect x="${q}" y="${Y(b)}" width="${x0-q}" height="${Math.max(2,Y(a)-Y(b))}" fill="var(--${c})" opacity=".2"/><text x="${q+3}" y="${Y(a)+12}" style="fill:var(--${c});font-weight:600">${t}</text>`}
+  for(const i of idx){const c=k.c[i]>=k.o[i]?"var(--up)":"var(--down)",a=Y(Math.max(k.c[i],k.o[i])),b=Y(Math.min(k.c[i],k.o[i])),vh=k.v[i]/vm*36;
+    o+=`<path d="M${X(i)} ${Y(k.h[i])}V${Y(k.l[i])}" stroke="${c}"/><rect x="${X(i)-w/2}" y="${a}" width="${w}" height="${Math.max(1,b-a)}" fill="${c}"/><rect x="${X(i)-w/2}" y="${PH+44-vh}" width="${w}" height="${vh}" fill="${c}" opacity=".45"/>`}
+  o+=`<g clip-path="url(#cp)">${line(k.ema20,Y,"short")+line(k.ema50,Y,"swing")+line(k.sma150,Y,"ma1")+line(k.sma200,Y,"ma2")+line(k.vwap,Y,"down")}</g>`;
+  if(x)for(const[a,b,c,d]of x.lines)o+=`<path d="M${X(a)} ${Y(b)}L${X(c)} ${Y(d)}" stroke="var(--pat)" stroke-width="2.5" stroke-linecap="round"/>`;
+  const tag=(t,y)=>`<text x="${W-G+6}" y="${y}">${t}</text>`,RT=PH+54,RY=v=>RT+50-v/2;
+  o+=tag("Volume",PH+30)+`<path d="M0 ${RY(75)}H${W-G}M0 ${RY(50)}H${W-G}" stroke="var(--line)"/>`+line(k.rsi,RY,"swing")+tag("RSI "+n(k.rsi[L-1],0),RT+30);
+  const MT=RT+58,hist=idx.map(i=>k.macd[i]-k.signal[i]),mm=Math.max(...idx.map(i=>Math.max(Math.abs(k.macd[i]),Math.abs(k.signal[i]))),.01),MY=v=>MT+25-v/mm*23;
+  o+=idx.map((i,j)=>`<rect x="${X(i)-w/2}" y="${Math.min(MY(0),MY(hist[j]))}" width="${w}" height="${Math.abs(MY(hist[j])-MY(0))}" fill="var(--${hist[j]<0?"down":"up"})" opacity=".5"/>`).join("")+line(k.macd,MY,"swing")+line(k.signal,MY,"short")+tag("MACD",MT+30);
+  if(p){const Q=[["Target",p.target,"up"],["Entry",p.entry,"accent"],["Stop",p.stop,"down"]].map(([t,v,c])=>({t,v,c,y:Y(v),ty:Y(v)}));
+    for(let i=1;i<3;i++)Q[i].ty=Math.max(Q[i].ty,Q[i-1].ty+24);
+    if(Q[2].ty>PH-4){Q[2].ty=PH-4;for(let i=1;i>=0;i--)Q[i].ty=Math.min(Q[i].ty,Q[i+1].ty-24)}
+    for(const q of Q)o+=`<path d="M0 ${q.y}H${W-G}" stroke="var(--${q.c})" stroke-width="1.5" stroke-dasharray="6 4"/><rect x="${W-G+2}" y="${q.ty-11}" width="${G-2}" height="22" rx="4" fill="var(--${q.c})"/><text x="${W-G+8}" y="${q.ty+4}" style="fill:var(--on);font-weight:600">${q.t} ${n(q.v,q.v>=1000?0:2)}</text>`}
+  const day=i=>dt(k.d[i]);
+  o+=`<text x="2" y="${H-4}">${day(s)}</text><text x="${X(s+(N>>1))}" y="${H-4}" text-anchor="middle">${day(s+(N>>1))}</text><text x="${x0}" y="${H-4}" text-anchor="end">${day(L-1)}</text><path id="cross" stroke="var(--mute)" stroke-dasharray="2 3"/>`;
+  $("plot").innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="${esc(r.symbol)} daily candles with chart pattern, trade levels and indicators"><defs><clipPath id="cp"><rect width="${W-G}" height="${PH}"/></clipPath></defs>${o}</svg>`;
+  const read=i=>$("gRead").textContent=`${day(i)}: open ${n(k.o[i])}, high ${n(k.h[i])}, low ${n(k.l[i])}, close ${n(k.c[i])}`;read(L-1);
+  $("plot").onpointermove=$("plot").onpointerdown=e=>{const i=Math.max(s,Math.min(L-1,s+Math.floor((e.clientX-$("plot").getBoundingClientRect().left)/step)));read(i);$("cross").setAttribute("d",`M${X(i)} 0V${H-18}`)};
+}
+$("gClose").onclick=()=>$("graph").close();
+$("graph").onclose=()=>shown=null;
+addEventListener("resize",()=>{if(shown)drawGraph()});
+function setType(t){$("type").value=t;$("type").oninput()}
+function addTrade(r){editing={t:{symbol:r.symbol,type:$("type").value,date:new Date().toLocaleDateString("en-IN"),...plan(r)}};openTrade(editing.t)}
+$("gAdd").onclick=()=>{const r=shown;$("graph").close();addTrade(r)};
+function spark(a){
+  const lo=Math.min(...a),span=Math.max(...a)-lo||1;
+  return `<svg class="spark" viewBox="0 0 300 54" preserveAspectRatio="none" role="img" aria-label="Closing price, last 60 days"><polyline fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" points="${a.map((v,i)=>`${i/(a.length-1)*300},${51-(v-lo)/span*48}`).join(" ")}"/></svg>`;
+}
+const item=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+function drawScan(){
+  const show=$("show").value,q=$("search").value.trim().toLowerCase(),type=$("type").value;
+  const key={score:r=>-both(r)*1000-tech(r)-(r.funda?.score??0),vol:r=>-r.volRatio,near:r=>-r.close/r.hi52,risk:r=>plan(r)?.pct??1e9,cap:r=>-(r.mcapCr||0)}[$("sort").value];
+  const all=(data.results||[]).filter(r=>show==="1"?r.failed.length===1:!r.failed.length),min=+show>1?+show:0;
+  const hit=all.filter(r=>min?both(r)>=min:show!=="setup"||r.plans[type]);
+  const rows=hit.filter(r=>(r.symbol+" "+r.name+" "+(r.plans[type]?.pattern||"")).toLowerCase().includes(q)).sort((a,b)=>!a.plans[type]-!b.plans[type]||key(a)-key(b));
+  const best=[...all].sort((a,b)=>both(b)-both(a))[0];
+  $("count").textContent=data.date?`${n(data.checked,0)} checked, ${all.length} ${show==="1"?"missed one rule":"passed your 10 rules"}${min?`, ${hit.length} scored ${min}% or more on both technical and fundamental checks`:""}.`:"";
+  $("list").innerHTML=rows.map(r=>{const p=plan(r),x=r.plans[type];return `<article class="card">
+   <div class="row"><div><h2>${esc(r.symbol)}</h2><div class="mute name">${esc(r.name)}</div></div>${priceBox(r)}</div>
+   ${r.failed.length?`<p class="mute">Missed: ${RULES[r.failed[0]-1]}</p>`:""}${spark(r.chart.c.slice(-60))}
+   ${p?`<p><b>${x.pattern}</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}</p>${liveNote(r,p)}<dl class="plan">${planItems(p)}</dl><details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`:`<div class="plan why">${why(r)}</div>`}
+   <div class="actions"><button data-graph="${esc(r.symbol)}">View graph</button>${p?`<button class="primary" data-add="${esc(r.symbol)}">Add trade</button>`:""}</div></article>`}).join("")||(data.date?min&&!q?`<p><b>No ${NAME[type].toLowerCase()} stock scored ${min}% on both today.</b> ${min===98?"This is a very strict filter, so many days will have none. ":""}${best&&both(best)?`The closest is ${esc(best.symbol)}: technical ${n(tech(best),0)}%, fundamental ${best.funda.score}%.`:""} Choose a lower score under “Show” to see more.</p>`:`<p>No stocks to show. Try another option under “Show” or the other trade type.</p>`:"");
+}
+function drawTrades(){
+  $("tradeList").innerHTML=trades.map((t,i)=>{const c=live(t.symbol)?.[0]??data.prices?.[t.symbol],pl=c==null?null:(c-t.entry)*t.qty;
+   const s=c==null?"no current price":c<=t.stop?"at or below stop":c>=t.target?"target reached":"open";
+   return `<article class="card"><div class="row"><div><h2>${esc(t.symbol)}</h2><div class="mute">${t.type==="short"?"Short term":"Swing"}, ${s}</div></div><div class="price"><b>${c==null?"–":"₹"+n(c)}</b>${pl==null?"":`<div class="${pl<0?"down":"up"}">${pl<0?"−":"+"}₹${n(Math.abs(pl),0)}</div>`}</div></div>
+   <dl class="plan">${item("Bought at","₹"+n(t.entry))}${item("Stop","₹"+n(t.stop))}${item("Target","₹"+n(t.target))}${item("Quantity",n(t.qty,0))}${item("Cost","₹"+n(t.qty*t.entry,0))}${item("Added",esc(t.date))}</dl>
+   <div class="actions"><button data-edit="${i}">Edit</button><button data-del="${i}">Remove</button></div></article>`}).join("")||"<p>No trades yet. Choose “Add trade” on a stock in the Scan tab.</p>";
+}
+function openTrade(t){const f=$("dlg").querySelector("form");$("dTitle").textContent=t.symbol;
+  for(const k of["entry","qty","stop","target"])f.elements[k].value=k==="qty"?Math.max(1,t.qty):(+t[k]).toFixed(2);$("dlg").returnValue="";$("dlg").showModal()}
+$("cancel").onclick=()=>$("dlg").close("");
+$("dlg").onclose=()=>{if($("dlg").returnValue!=="save"||!editing)return;
+  const e=$("dlg").querySelector("form").elements,t={...editing.t};for(const k of["entry","qty","stop","target"])t[k]=+e[k].value;
+  if(editing.i==null)trades.unshift(t);else trades[editing.i]=t;
+  if(!save("trades",trades))alert("This browser is not allowing trades to be saved.");drawTrades();tab("trades")};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.tab)tab(d.tab);
+  if(d.add)addTrade(data.results.find(x=>x.symbol===d.add));
+  if(d.graph){shown=data.results.find(x=>x.symbol===d.graph);$("graph").showModal();drawGraph()}
+  if(d.type)setType(d.type);
+  if(d.edit!=null){editing={i:+d.edit,t:trades[d.edit]};openTrade(editing.t)}
+  if(d.del!=null&&confirm("Remove this trade?")){trades.splice(+d.del,1);save("trades",trades);drawTrades()}});
+function tab(t){for(const b of document.querySelectorAll("[data-tab]")){b.setAttribute("aria-selected",b.dataset.tab===t);$(b.dataset.tab).hidden=b.dataset.tab!==t}}
+for(const i of["type","show","sort","search","capital","risk"])$(i).oninput=()=>{save("settings",{capital:+$("capital").value,risk:+$("risk").value,type:$("type").value});drawScan();if(shown)drawGraph()};
+for(const i of["src","stat"])$(i).oninput=drawResults;
+async function refresh(){
+  let msg="";
+  try{const r=await fetch("data",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json(),changed=d.scannedAt!==data.scannedAt||d.live?.at!==data.live?.at;data=d;
+    $("stamp").textContent=stamp();
+    if(d.status.scanning)msg="Scanning the market now. This can take several minutes, and results will appear here.";
+    else if(d.status.error)msg="The last scan failed and will be retried automatically. "+(d.date?"The results below are from the date shown above. ":"")+"Reason: "+d.status.error;
+    if(changed||!d.date){if(d.track&&!picked){picked=true;const s=d.track.stats;$("src").value=s["strict-swing"].done+s["strict-short"].done?"strict":s["live-swing"].done+s["live-short"].done?"live":"replay"}drawScan();drawTrades();drawResults()}
+  }catch{msg="Can't reach the app right now. Trying again shortly."}
+  $("notice").hidden=!msg;$("notice").textContent=msg;setTimeout(refresh,30000);
+}
+refresh();
+</script>
+</body>
+</html>
