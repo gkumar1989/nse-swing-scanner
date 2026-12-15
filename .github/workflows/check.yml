@@ -1,0 +1,23 @@
+name: Check price dates
+on:
+  push:
+    branches: [price-check]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - run: |
+          python - <<'P'
+          import yfinance as yf
+          n=["RELIANCE.NS","TCS.NS","BANCOINDIA.NS","JASH.NS","HDFCBANK.NS"]
+          for k in (dict(period="2y"),dict(period="5d"),dict(period="1d")):
+              d=yf.download(n,interval="1d",group_by="ticker",auto_adjust=False,progress=False,**k)
+              print(k); print(d.xs("Close",axis=1,level=1).tail(4)); print(d["RELIANCE.NS"].tail(3))
+          d=yf.download("^NSEI",period="3mo",auto_adjust=False,progress=False); print(d["Close"].iloc[[0,-3,-2,-1]])
+          t=yf.Ticker("RELIANCE.NS"); h=t.history(period="5d",interval="1h"); print(h["Close"].tail(8)); print({k:t.info.get(k) for k in("regularMarketPrice","regularMarketTime","marketState","exchangeDataDelayedBy")})
+          P
