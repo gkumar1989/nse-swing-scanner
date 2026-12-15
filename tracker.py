@@ -26,7 +26,7 @@ def outcome(b, i, p, kind, end):
     for j in range(i + 1, end + 1):
         if day is None:
             if b.h[j] >= entry:
-                fill, day = max(b.o[j], entry), j
+                fill, day = float(max(b.o[j], entry)), j
                 if fill >= target:
                     return {"status": "missed", "exitDate": b.days[j]}
             elif j - i >= lim["wait"]:
@@ -43,6 +43,7 @@ def outcome(b, i, p, kind, end):
         elif j - day >= lim["hold"]:
             status, price = "time", b.c[j]
         if status:
+            price = float(price)
             return {"status": status, "fill": round(fill, 2), "entered": b.days[day],
                     "exit": round(price, 2), "exitDate": b.days[j],
                     "r": round((price - fill) / (entry - stop), 3),
@@ -50,7 +51,7 @@ def outcome(b, i, p, kind, end):
     if day is None:
         return {"status": "waiting"}
     return {"status": "open", "fill": round(fill, 2), "entered": b.days[day],
-            "pct": round((b.c[end] / fill - 1) * 100, 2)}
+            "pct": round(float(b.c[end] / fill - 1) * 100, 2)}
 
 
 def average(xs):
@@ -88,13 +89,13 @@ def review(rec, kind, bars, day):
     if now is None or not usable:
         return
     best, k = max(usable)
-    changed = k != logic["v"] and best >= now + MIN_GAIN
+    changed = bool(k != logic["v"] and best >= now + MIN_GAIN)
     rec["changes"].append({"date": day, "type": kind, "changed": changed, "from": logic["v"],
                            "to": k if changed else logic["v"], "old": round(now, 2),
                            "new": round(best, 2), "n": len(signals)})
     if changed:
         logic.update(v=k, since=day, reviewed=0)
-    logic["weak"] = (best if changed else now) <= 0
+    logic["weak"] = bool((best if changed else now) <= 0)
 
 
 def update(path, bars, passed, days, scores):
@@ -143,7 +144,7 @@ def update(path, bars, passed, days, scores):
                     if (s, kind, strict) in active:
                         continue
                     rec["picks"].append({"symbol": s, "type": kind, "date": day, "logic": v,
-                                         "strict": strict, "close": round(b.c[b.at[day]], 2), "status": "waiting",
+                                         "strict": strict, "close": round(float(b.c[b.at[day]]), 2), "status": "waiting",
                                          "live": day >= rec["liveFrom"],
                                          **{k: p[k] for k in ("entry", "stop", "target", "pattern", "score")}})
         rec["lastDay"] = day
