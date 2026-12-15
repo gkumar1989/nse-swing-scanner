@@ -32,7 +32,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - name: Scan and build the page
-        run: python run_daily.py ${{ github.event_name == 'workflow_dispatch' && '--force' || (github.event.schedule == '5,20,35,50 4-9 * * 1-5' || github.event.schedule == '20 10 * * 1-5') && '--live' || '' }}
+        run: python run_daily.py ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && '--force' || (github.event.schedule == '5,20,35,50 4-9 * * 1-5' || github.event.schedule == '20 10 * * 1-5') && '--live' || '' }}
       - name: Save results and history
         run: |
           [ -d data ] || exit 0
@@ -47,6 +47,13 @@ jobs:
         with:
           path: site
       - id: deploy
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Wait before a second try
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+      - name: Publish again
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
       - name: Report a failed scan
         run: test ! -f scan_failed
