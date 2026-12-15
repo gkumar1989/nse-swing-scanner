@@ -166,11 +166,41 @@ def history(symbols):
     return frames
 
 
+def newest(symbols):
+    """The latest day of each stock as a one-row table."""
+    import yfinance as yf
+    rows = {}
+    for i in range(0, len(symbols), 100):
+        batch = symbols[i:i + 100]
+        try:
+            d = yf.download(batch, period="1d", interval="1d", group_by="ticker",
+                            auto_adjust=False, progress=False, threads=8)
+        except Exception as e:
+            print("Newest prices:", e)
+            continue
+        for s in batch:
+            if not d.empty and s in d.columns.get_level_values(0):
+                f = d[s].dropna(subset=["Close", "High", "Low"])
+                if len(f):
+                    rows[s] = f.iloc[-1:]
+    return rows
+
+
+def add_newest(frames):
+    """Yahoo leaves the last close blank in long histories for hours, so fetch that day separately."""
+    for s, row in newest(list(frames)).items():
+        f = frames[s]
+        if row.index[-1] >= f.index[-1]:
+            frames[s] = pd.concat([f[f.index < row.index[-1]], row[f.columns]])
+    return frames
+
+
 def run():
     stocks = universe()
     # Known small companies can never pass rule 1 and are kept out to save time.
     wanted = [s for s, (_, cap) in stocks.items() if cap is None or cap > MIN_MCAP_CR]
-    frames = history(wanted)
+    frames = add_newest(history(wanted))
+    print("Newest day per stock:", pd.Series([str(f.index[-1].date()) for f in frames.values()]).value_counts().head(4).to_dict())
     if len(frames) < 0.7 * len(wanted) or not frames:
         raise RuntimeError(f"Only {len(frames)} of {len(wanted)} stocks downloaded; "
                            "keeping the previous results")
@@ -243,7 +273,6 @@ def live(now=None):
     Only the displayed prices use this. Setups always use finished days, because a candle
     can look complete at noon and be gone by the close.
     """
-    import yfinance as yf
     now = now or datetime.now(IST)
     try:
         data = json.loads(OUT.read_text())
@@ -251,21 +280,9 @@ def live(now=None):
         return None
     if data["date"] >= str(now.date()):
         return None  # today's closing prices are already in the scan
-    symbols, prices = list(data["prices"]), {}
-    for i in range(0, len(symbols), 100):
-        batch = [s + ".NS" for s in symbols[i:i + 100]]
-        try:
-            d = yf.download(batch, period="1d", interval="1d", group_by="ticker",
-                            auto_adjust=False, progress=False, threads=8)
-        except Exception as e:
-            print("Live prices:", e)
-            continue
-        for s in batch:
-            if d.empty or s not in d.columns.get_level_values(0):
-                continue
-            f = d[s].dropna(subset=["Close", "High", "Low"])
-            if len(f) and f.index[-1].date() == now.date():
-                prices[s[:-3]] = [round(float(f[k].iloc[-1]), 2) for k in ("Close", "High", "Low")]
+    symbols = list(data["prices"])
+    prices = {x[:-3]: [round(float(f[k].iloc[-1]), 2) for k in ("Close", "High", "Low")]
+              for x, f in newest([x + ".NS" for x in symbols]).items() if f.index[-1].date() == now.date()}
     if len(prices) < .3 * len(symbols):
         return None  # a holiday, or Yahoo has no prices for today
     return {"date": str(now.date()), "at": now.isoformat(timespec="minutes"), "prices": prices}

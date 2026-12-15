@@ -32,7 +32,10 @@ def is_stale(now):
     try:
         data = json.loads(scanner.OUT.read_text())
         done = datetime.fromisoformat(data["scannedAt"])
-        return data.get("format") != scanner.FORMAT or done < last_due(now)
+        due = last_due(now)
+        # Yahoo can publish a day late. Keep trying every 2 hours until the newest day arrives.
+        late = data["date"] < str(due.date()) and now - done > timedelta(hours=2)
+        return data.get("format") != scanner.FORMAT or done < due or late
     except (OSError, ValueError, KeyError):
         return True
 

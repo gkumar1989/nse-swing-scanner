@@ -13,19 +13,21 @@ import scanner
 
 here = Path(__file__).parent
 error = live = None
+now = datetime.now(scanner.IST)
+stale = app.is_stale(now)
 refresh = "--live" in sys.argv and scanner.OUT.exists()
+if "--force" in sys.argv or stale:
+    try:
+        scanner.run()
+    except Exception as e:
+        error = str(e)[:200] or type(e).__name__
+        print("Scan failed:", error)
 if refresh:
     try:
         live = scanner.live()
     except Exception as e:
         print("Live prices failed:", e)
     print("Live prices:", len(live["prices"]) if live else "not available")
-elif "--force" in sys.argv or app.is_stale(datetime.now(scanner.IST)):
-    try:
-        scanner.run()
-    except Exception as e:
-        error = str(e)[:200] or type(e).__name__
-        print("Scan failed:", error)
 
 site = here / "site"
 site.mkdir(exist_ok=True)
