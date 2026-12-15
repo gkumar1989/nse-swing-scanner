@@ -237,7 +237,8 @@ def run():
     seen = pd.Series([d for b in bars.values() for d in b.days]).value_counts()
     calendar = sorted(seen[seen >= len(bars) * .5].index)
     checked_ok = [r["symbol"] for r in results if not r["failed"]]
-    company = fundamentals.check_all(checked_ok, OUT.with_name("fundamentals.json"), day)
+    company = fundamentals.check_all(checked_ok, OUT.with_name("fundamentals.json"), day,
+                                     {r["symbol"]: r["mcapCr"] for r in results})
     scores = {s: x["score"] for s, x in company.items() if x}
     record = tracker.update(OUT.with_name("record.json"), bars, passed, calendar, scores)
     for r in results:
@@ -253,6 +254,9 @@ def run():
                 r["plans"][kind] = p
             else:
                 r["noPlan"][kind] = reason
+    # Of the stocks that missed one rule, keep only those with a setup, so the page stays light.
+    passed_all = [r for r in results if not r["failed"]]
+    results = passed_all + [r for r in results if r["failed"] and r["plans"]][:60]
     data = {"format": FORMAT, "track": tracker.report(record), "date": str(day), "scannedAt": datetime.now(IST).isoformat(timespec="minutes"),
             "checked": checked, "results": results, "prices": prices}
     tmp = OUT.with_suffix(".tmp")

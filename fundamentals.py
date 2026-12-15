@@ -13,6 +13,7 @@ MIN_PROFIT_GROWTH = .10
 MIN_MARGIN = .08         # net profit / sales
 MIN_CURRENT = 1.0        # short-term assets / short-term debts
 MAX_PE = 40
+VERSION = 2              # raise this after changing a limit, so saved scores are worked out again
 KEEP_DAYS = 7            # reuse saved company data for this long
 # --------------------------------------------
 
@@ -49,7 +50,7 @@ def growth(pair):
     return pair[0] / pair[1] - 1 if pair and pair[1] > 0 else None
 
 
-def assess(info, yearly, quarterly, balance, cash):
+def assess(info, yearly, quarterly, balance, cash, cap_cr=None):
     """Each check is [True, False, None if it does not apply, or "missing"], with its text."""
     num = lambda k: info[k] if isinstance(info.get(k), (int, float)) and info[k] == info[k] else None
     first = lambda xs: xs[0] if xs else None
@@ -87,6 +88,8 @@ def assess(info, yearly, quarterly, balance, cash):
     if current is None and assets is not None and dues:
         current = assets / dues
     pe = num("trailingPE")
+    if pe is None and cap_cr and len(quarters) == 4:
+        pe = cap_cr * 1e7 / sum(quarters) if sum(quarters) > 0 else -1
 
     def check(name, value, ok, show, wanted, applies=True):
         if not applies:
@@ -104,7 +107,7 @@ def assess(info, yearly, quarterly, balance, cash):
         check("Net profit margin", margin, lambda x: x >= MIN_MARGIN, pct, f"{pct(MIN_MARGIN)} or more"),
         check("Cash from the business last year", cash_in, lambda x: x > 0, lambda x: f"₹{x / 1e7:,.0f} crore", "above zero", not bank),
         check("Current ratio", current, lambda x: x >= MIN_CURRENT, lambda x: f"{x:.2f}", f"{MIN_CURRENT:g} or more", not bank),
-        check("P/E ratio", pe, lambda x: 0 < x <= MAX_PE, lambda x: f"{x:.0f}", f"above 0, up to {MAX_PE}"),
+        check("P/E ratio", pe, lambda x: 0 < x <= MAX_PE, lambda x: f"{x:.0f}" if x > 0 else "negative, as the company made a loss", f"above 0, up to {MAX_PE}"),
         check("Yearly profit over the last 3 reports", profit[:3] if len(profit) >= 3 else None,
               lambda x: x[0] > x[2] and x[0] > 0, lambda x: "higher" if x[0] > x[2] else "not higher", "higher than at the start"),
         check("Loss-making quarters in the last 4", quarters if len(quarters) == 4 else None,
@@ -115,8 +118,9 @@ def assess(info, yearly, quarterly, balance, cash):
             "sector": info.get("sector") or ""}
 
 
-def fetch(symbol):
+def fetch(symbol, cap_cr=None):
     import yfinance as yf
+    last = None
     for attempt in range(3):
         try:
             t = yf.Ticker(symbol + ".NS")
@@ -124,28 +128,40 @@ def fetch(symbol):
             parts = t.income_stmt, t.quarterly_income_stmt, t.balance_sheet, t.cashflow
             if not info.get("marketCap") and all(p is None or p.empty for p in parts):
                 raise ValueError("no company data")
-            return assess(info, *parts)
+            last = assess(info, *parts, cap_cr)
+            if info.get("sector"):
+                return last
+            # Without the sector a bank would be judged by the wrong checks, so try again.
+            last["partial"] = True
+            raise ValueError("Yahoo refused part of the data")
         except Exception as e:
             print(f"Fundamentals for {symbol}: {e}")
+            try:  # ask Yahoo for a new session
+                from yfinance.data import YfData
+                YfData()._cookie = YfData()._crumb = None
+            except Exception:
+                pass
             time.sleep(3 * (attempt + 1))
-    return None
+    return last
 
 
-def check_all(symbols, path, today=None):
-    """{symbol: result or None}, reusing data saved in the last few days."""
+def check_all(symbols, path, today=None, caps=None):
+    """{symbol: result or None}, with caps = {symbol: market cap in crore}, reusing data saved in the last few days."""
     today = today or date.today()
     try:
         saved = json.loads(path.read_text())
     except (OSError, ValueError):
         saved = {}
-    saved = {s: x for s, x in saved.items() if (today - date.fromisoformat(x["on"])).days < KEEP_DAYS}
+    saved = {s: x for s, x in saved.items() if x.get("version") == VERSION and (today - date.fromisoformat(x["on"])).days < KEEP_DAYS}
     out = {}
     for s in symbols:
         if s not in saved:
-            r = fetch(s)
-            if r:
-                saved[s] = {**r, "on": str(today)}
-        out[s] = saved.get(s)
+            r = fetch(s, (caps or {}).get(s))
+            if r and not r.get("partial"):
+                saved[s] = {**r, "on": str(today), "version": VERSION}
+            out[s] = r
+        else:
+            out[s] = saved[s]
     path.parent.mkdir(exist_ok=True)
     path.write_text(json.dumps(saved))
     return out
