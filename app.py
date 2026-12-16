@@ -12,14 +12,14 @@ import scanner
 HERE = Path(__file__).parent
 STATIC = {"/manifest.json": "application/manifest+json", "/icon-192.png": "image/png", "/icon-512.png": "image/png"}
 PORT = int(os.environ.get("PORT", 7860))
-RUN_AT = (18, 15)  # India time, after the 15:30 close
+RUN_AT = (16, 15)  # India time, after the 15:30 close
 LIVE_EVERY = 300  # seconds between live price updates
 live = {"data": None, "tried": 0}
 status = {"scanning": False, "error": None}
 
 
 def last_due(now):
-    """Most recent weekday 18:15 IST that has passed."""
+    """Most recent weekday 16:15 IST that has passed."""
     due = now.replace(hour=RUN_AT[0], minute=RUN_AT[1], second=0, microsecond=0)
     if due > now:
         due -= timedelta(days=1)

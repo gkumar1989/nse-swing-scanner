@@ -1,24 +1,27 @@
 name: Daily scan
 on:
   schedule:
-    # UTC. 12:47 is 18:17 in India and 16:47 in Dubai. The second run only scans if the first did not work.
-    - cron: "47 12 * * 1-5"
-    - cron: "17 15 * * 1-5"
-    # Live prices about every 15 minutes while NSE is open, and once after the close.
-    - cron: "5,20,35,50 4-9 * * 1-5"
-    - cron: "20 10 * * 1-5"
+    # UTC, Monday to Friday. Any one of these starts the day, then each run starts the next one
+    # (see the "next" job). The later times restart it if GitHub skipped the earlier ones.
+    - cron: "52 3 * * 1-5"
+    - cron: "13,43 4-14 * * 1-5"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Run the full scan now
+        type: boolean
+        default: true
   push:
     branches: [main]
 permissions:
   contents: write
   pages: write
   id-token: write
-concurrency:
-  group: scan
 jobs:
   scan:
     runs-on: ubuntu-latest
+    concurrency:
+      group: scan
     timeout-minutes: 60
     environment:
       name: github-pages
@@ -32,7 +35,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - name: Scan and build the page
-        run: python run_daily.py ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && '--force' || (github.event.schedule == '5,20,35,50 4-9 * * 1-5' || github.event.schedule == '20 10 * * 1-5') && '--live' || '' }}
+        run: python run_daily.py ${{ (github.event_name == 'push' || inputs.force) && '--force' || '' }}
       - name: Save results and history
         run: |
           [ -d data ] || exit 0
@@ -57,3 +60,31 @@ jobs:
         uses: actions/deploy-pages@v5
       - name: Report a failed scan
         run: test ! -f scan_failed
+  next:
+    needs: scan
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      actions: write
+    concurrency:
+      group: next
+      cancel-in-progress: true  # a newer run takes over, so only one is ever waiting
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -q pandas
+      - name: Wait, then start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          seconds=$(python next_run.py)
+          echo "Next run: $seconds"
+          [ "$seconds" = stop ] && exit 0
+          sleep "$seconds"
+          gh workflow run daily.yml --repo "$GITHUB_REPOSITORY" --ref main -f force=false

@@ -8,7 +8,7 @@ Runs 10 swing rules on NSE stocks after each trading day and publishes the resul
 2. Open Actions, choose "Daily scan", then "Run workflow".
 3. When it finishes, the page address is shown on the run and in Settings, Pages.
 
-After that it runs by itself Monday to Friday, at about 18:17 India time (16:47 Dubai time). GitHub can start it late.
+After that it runs by itself Monday to Friday, at about 16:20 India time (14:50 Dubai time). Each run starts the next one, so it keeps going once GitHub has started it in the morning.
 
 While NSE is open (09:15 to 15:30 India time) it also refreshes prices about every 15 minutes.
 Before the open, on weekends and on holidays it shows the previous trading day's closing prices.

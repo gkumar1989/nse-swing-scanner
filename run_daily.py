@@ -1,6 +1,6 @@
 """Used by GitHub. Builds the web page in site/.
 
-Normal run: scan if a new trading day is due. With --live: only refresh today's prices.
+Scans if a new trading day is due, or with --force. Otherwise it refreshes today's prices.
 """
 import json
 import shutil
@@ -15,14 +15,13 @@ here = Path(__file__).parent
 error = live = None
 now = datetime.now(scanner.IST)
 stale = app.is_stale(now)
-refresh = "--live" in sys.argv and scanner.OUT.exists()
 if "--force" in sys.argv or stale:
     try:
         scanner.run()
     except Exception as e:
         error = str(e)[:200] or type(e).__name__
         print("Scan failed:", error)
-if refresh:
+if scanner.OUT.exists() and now.weekday() < 5 and (now.hour, now.minute) >= (9, 15):
     try:
         live = scanner.live()
     except Exception as e:
