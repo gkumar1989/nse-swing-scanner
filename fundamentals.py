@@ -13,7 +13,7 @@ MIN_PROFIT_GROWTH = .10
 MIN_MARGIN = .08         # net profit / sales
 MIN_CURRENT = 1.0        # short-term assets / short-term debts
 MAX_PE = 40
-VERSION = 2              # raise this after changing a limit, so saved scores are worked out again
+VERSION = 3              # raise this after changing a limit, so saved scores are worked out again
 KEEP_DAYS = 7            # reuse saved company data for this long
 # --------------------------------------------
 
@@ -98,7 +98,7 @@ def assess(info, yearly, quarterly, balance, cash, cap_cr=None):
             return ["missing", f"{name}: no data on Yahoo, so it cannot be confirmed"]
         return [bool(ok(value)), f"{name} is {show(value)} (wanted: {wanted})"]
 
-    pct = lambda x: f"{x * 100:.0f}%"
+    pct = lambda x: f"{x * 100:.1f}".removesuffix(".0") + "%"
     checks = [
         check("Return on equity", roe, lambda x: x >= MIN_ROE, pct, f"{pct(MIN_ROE)} or more"),
         check("Debt to equity", debt, lambda x: 0 <= x <= MAX_DEBT, lambda x: f"{x:.2f}", f"{MAX_DEBT:g} or less", not bank),

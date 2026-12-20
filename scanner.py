@@ -14,7 +14,7 @@ import tracker
 
 IST = timezone(timedelta(hours=5, minutes=30))
 OUT = Path(__file__).parent / "data" / "data.json"
-FORMAT = 5
+FORMAT = 6
 CHART_DAYS = 160
 CRORE = 1e7
 
@@ -244,6 +244,7 @@ def run():
     for r in results:
         b, r["funda"] = bars[r["symbol"]], company.get(r["symbol"])
         r["chart"], r["plans"], r["noPlan"] = chart(frames[r["symbol"] + ".NS"].iloc[:len(b.c)], b), {}, {}
+        r["tech"] = ta.overview(b, len(b.c) - 1)
         cut = max(0, len(b.c) - CHART_DAYS)
         for kind, x in record["logic"].items():
             p, reason = ta.setup(b, len(b.c) - 1, kind, tracker.VERSIONS[kind][x["v"]])

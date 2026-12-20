@@ -63,7 +63,7 @@ ol li{margin:8px 0}
   <section id="scan">
     <div class="controls">
       <label>Trade type<select id="type"><option value="swing">Swing</option><option value="short">Short term</option></select></label>
-      <label>Show<select id="show"><option value="98">98% on both</option><option value="90">90% on both</option><option value="80">80% on both</option><option value="setup">Any setup</option><option value="0">All 10 rules</option><option value="1">Missed one rule, with a setup</option></select></label>
+      <label>Show<select id="show"><option value="80">80% or more on both</option><option value="90">90% or more on both</option><option value="98">98% or more on both</option><option value="setup">Entry ready now</option><option value="0">All 10 rules</option><option value="1">Missed one rule, with a setup</option></select></label>
       <label>Sort by<select id="sort"><option value="score">Best scores</option><option value="vol">Volume rise</option><option value="near">Nearest to high</option><option value="risk">Smallest risk</option><option value="cap">Market cap</option></select></label>
       <label>Capital (₹)<input id="capital" type="number" min="0" inputmode="numeric"></label>
       <label>Risk per trade (%)<input id="risk" type="number" min="0" max="100" step="0.25" inputmode="decimal"></label>
@@ -100,6 +100,8 @@ ol li{margin:8px 0}
     <h2>Ten fundamental checks</h2>
     <p>Return on equity 15% or more, debt to equity 1 or less, quarterly sales and profit each up 10% or more over a year, net margin 8% or more, positive cash from the business, current ratio 1 or more, P/E up to 40, higher yearly profit than at the start of the last 3 reports, and no loss in the last 4 quarters.</p>
     <p>Debt, cash and current ratio are skipped for banks and finance companies. Missing data counts as not confirmed.</p>
+    <h2>How shares are chosen</h2>
+    <p>A share must first pass your 10 scan rules. It is then scored on 10 technical and 10 fundamental checks. “Entry ready” means a chart pattern also gives an entry, stop loss and target. “Watch” means the share is strong, but has no entry yet.</p>
     <h2>What 98% means</h2>
     <p>The score is the share of checks passed. With 10 checks, 98% means passing all of them, on both sides. <b>It is not a 98% chance of profit.</b> The Results tab shows how often these shares really reach their targets.</p>
     <p class="mute">These are calculations, not advice. Gaps can cause bigger losses than planned. Check the chart, news and results dates before trading.</p>
@@ -152,12 +154,15 @@ function plan(r){
   const{entry,stop,target}=x,per=entry-stop,cap=+$("capital").value||0,risk=cap*(+$("risk").value||0)/100;
   return{entry,stop,target,pct:per/entry*100,rr:(target-entry)/per,qty:Math.floor(Math.min(risk/per,cap/entry))};
 }
-const tech=(r,t=$("type").value)=>r.plans[t]?r.plans[t].score/r.plans[t].checks.length*100:0;
+const passed=c=>c.filter(x=>x[0]).length;
+const tech=r=>r.tech?passed(r.tech.checks)/r.tech.checks.length*100:0;
+const techList=c=>`<p><b>Technical checks: ${passed(c)} of ${c.length}</b></p><ul>${c.map(c=>`<li><b class="${c[0]?"up":"down"}">${c[0]?"Yes":"No"}</b> ${esc(c[1])}</li>`).join("")}</ul>`;
+const watch=r=>r.tech?`<dl class="plan">${item("Resistance","₹"+n(r.tech.above[0]))}${r.tech.below?item("Support","₹"+n(r.tech.below[0])):""}</dl><p class="mute">Resistance is ${esc(r.tech.above[1])}${r.tech.below?`. Support is ${esc(r.tech.below[1])}`:""}. These are levels to watch, not an entry and stop loss.</p>`:"";
 const both=r=>Math.min(tech(r),r.funda?.score??0);
 const planItems=p=>item("Entry above","₹"+n(p.entry))+item("Stop loss","₹"+n(p.stop))+item("Target","₹"+n(p.target))+item("Risk",n(p.pct,1)+"%")+item("Gain : risk",n(p.rr,1)+" : 1")+item("Quantity",n(p.qty,0));
 const fund=r=>r.funda?`<p><b>Fundamentals: ${r.funda.score}%</b>${r.funda.sector?` (${esc(r.funda.sector)})`:""}</p><ul>${r.funda.checks.map(c=>`<li><b class="${c[0]===true?"up":c[0]===false?"down":"mute"}">${c[0]===true?"Yes":c[0]===false?"No":c[0]===null?"Skipped":"No data"}</b> ${esc(c[1])}</li>`).join("")}</ul>`:`<p><b>Fundamentals:</b> ${r.failed.length?"checked only for stocks that pass all 10 rules.":"could not be checked today, so this stock is not counted as screened."}</p>`;
 const why=r=>whyTech(r)+fund(r);
-const whyTech=r=>{const x=r.plans[$("type").value];if(!x)return `<p><b>No ${NAME[$("type").value].toLowerCase()} setup.</b> ${esc(r.noPlan[$("type").value])} Wait for a better setup.</p>`;
+const whyTech=r=>{const x=r.plans[$("type").value];if(!x)return `<p><b>No ${NAME[$("type").value].toLowerCase()} setup.</b> ${esc(r.noPlan[$("type").value])} Wait for a pattern before entering.</p>${r.tech?techList(r.tech.checks):""}`;
   return `<p><b>Pattern:</b> ${x.pattern}, confirmed by ${x.score} of ${x.checks.length} checks.</p><p><b>Entry:</b> ${x.why.entry}</p><p><b>Stop loss:</b> ${x.why.stop}</p><p><b>Target:</b> ${x.why.target}</p><p><b>Technical checks: ${n(x.score/x.checks.length*100,0)}%</b></p><ul>${x.checks.map(c=>`<li><b class="${c[0]?"up":"down"}">${c[0]?"Yes":"No"}</b> ${c[1]}</li>`).join("")}</ul>`};
 const NAME={swing:"Swing",short:"Short term"},dt=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
 const LABEL={target:"Target reached",stop:"Stop loss hit",time:"Time ended",open:"Open",waiting:"Waiting for entry",expired:"Not entered",missed:"Not entered"};
@@ -237,14 +242,14 @@ function drawScan(){
   const key={score:r=>-both(r)*1000-tech(r)-(r.funda?.score??0),vol:r=>-r.volRatio,near:r=>-r.close/r.hi52,risk:r=>plan(r)?.pct??1e9,cap:r=>-(r.mcapCr||0)}[$("sort").value];
   const all=(data.results||[]).filter(r=>show==="1"?r.failed.length===1:!r.failed.length),min=+show>1?+show:0;
   const hit=all.filter(r=>min?both(r)>=min:show!=="setup"||r.plans[type]);
-  const rows=hit.filter(r=>(r.symbol+" "+r.name+" "+(r.plans[type]?.pattern||"")).toLowerCase().includes(q)).sort((a,b)=>!a.plans[type]-!b.plans[type]||key(a)-key(b));
+  const rows=hit.filter(r=>(r.symbol+" "+r.name+" "+(r.plans[type]?.pattern||"")).toLowerCase().includes(q)).sort((a,b)=>key(a)-key(b)||!a.plans[type]-!b.plans[type]);
   const best=[...all].sort((a,b)=>both(b)-both(a))[0];
   $("count").textContent=data.date?`${n(data.checked,0)} checked, ${all.length} ${show==="1"?"missed one rule":"passed your 10 rules"}${min?`, ${hit.length} scored ${min}% or more on both technical and fundamental checks`:""}.`:"";
   $("list").innerHTML=rows.map(r=>{const p=plan(r),x=r.plans[type];return `<article class="card">
    <div class="row"><div><h2>${esc(r.symbol)}</h2><div class="mute name">${esc(r.name)}</div></div>${priceBox(r)}</div>
    ${r.failed.length?`<p class="mute">Missed: ${RULES[r.failed[0]-1]}</p>`:""}${spark(r.chart.c.slice(-60))}
-   ${p?`<p><b>${x.pattern}</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}</p>${liveNote(r,p)}<dl class="plan">${planItems(p)}</dl><details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`:`<div class="plan why">${why(r)}</div>`}
-   <div class="actions"><button data-graph="${esc(r.symbol)}">View graph</button>${p?`<button class="primary" data-add="${esc(r.symbol)}">Add trade</button>`:""}</div></article>`}).join("")||(data.date?min&&!q?all.length&&!all.some(r=>r.plans[type])?`<p><b>No share has a ${NAME[type].toLowerCase()} setup now.</b> ${all.length} passed your 10 rules, but none has a chart pattern with a valid entry, stop loss and target. Try the other trade type, or choose “All 10 rules” to see them.</p>`:`<p><b>No ${NAME[type].toLowerCase()} stock scored ${min}% on both today.</b> ${min===98?"This is a very strict filter, so many days will have none. ":""}${best&&both(best)?`The closest is ${esc(best.symbol)}: technical ${n(tech(best),0)}%, fundamental ${best.funda.score}%.`:""} Choose a lower score under “Show” to see more.</p>`:`<p>No stocks to show. Try another option under “Show” or the other trade type.</p>`:"");
+   ${p?`<p><b class="up">Entry ready: ${x.pattern}</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}</p>${liveNote(r,p)}<dl class="plan">${planItems(p)}</dl><details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`:`<p><b>Watch: no ${NAME[type].toLowerCase()} entry yet</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}</p>${watch(r)}<details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`}
+   <div class="actions"><button data-graph="${esc(r.symbol)}">View graph</button>${p?`<button class="primary" data-add="${esc(r.symbol)}">Add trade</button>`:""}</div></article>`}).join("")||(data.date?min&&!q?`<p><b>No share scored ${min}% on both today.</b> ${min===98?"This is a very strict filter, so many days will have none. ":""}${best&&both(best)?`The closest is ${esc(best.symbol)}: technical ${n(tech(best),0)}%, fundamental ${best.funda.score}%.`:""} Choose a lower score under “Show” to see more.</p>`:`<p>${show==="setup"?`No share has a ${NAME[type].toLowerCase()} entry now. Try the other trade type, or “80% or more on both” for shares to watch.`:"No shares to show. Try another option under “Show”."}</p>`:"");
 }
 function drawTrades(){
   $("tradeList").innerHTML=trades.map((t,i)=>{const c=live(t.symbol)?.[0]??data.prices?.[t.symbol],pl=c==null?null:(c-t.entry)*t.qty;

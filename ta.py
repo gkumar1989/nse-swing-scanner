@@ -385,6 +385,20 @@ def indicators(b, i):
     ]
 
 
+def overview(b, i):
+    """Technical checks and the nearest levels to watch, for any share, with or without a pattern."""
+    b.prepare()
+    highs, lows = b.pivots(i, 120)
+    c = b.c[i]
+    above = [(b.h[j], f"the swing high of {b.days[j]}") for j in highs if b.h[j] > c]
+    above = above or [(b.h[max(0, i - 251):i + 1].max(), "the 52-week high")]
+    below = [(b.l[j], f"the swing low of {b.days[j]}") for j in lows if b.l[j] < c]
+    below += [(x, t) for x, t in ((b.ema20[i], "the 20 EMA"), (b.ema50[i], "the 50 EMA")) if x < c]
+    level = lambda x: [round(float(x[0]), 2), x[1]] if x else None
+    return {"checks": [[bool(ok), t] for ok, t in indicators(b, i)],
+            "above": level(min(above)), "below": level(max(below, default=None))}
+
+
 def setup(b, i, kind, v):
     """Return (plan, None), or (None, reason) when there is no valid setup."""
     if i < 180:
