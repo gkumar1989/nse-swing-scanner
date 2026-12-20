@@ -1,0 +1,12 @@
+Listed now above the market cap limit: 1777
+Stocks 1525 stock-days 1858576 2017-12-20 2026-12-18
+Days that passed all 10 rules: 74869
+Stocks tested: 0
+Stocks tested: 200
+Stocks tested: 400
+Stocks tested: 600
+Stocks tested: 800
+Stocks tested: 1000
+Stocks tested: 1200
+Signals 74170 trades 15238
+Companies with reports: 1361 of 1361
