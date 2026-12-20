@@ -29,7 +29,12 @@ def next_results(today, last_quarter, dates, estimated):
         days = (ahead[0] - today).days
         return {"soon": days <= RESULTS_SOON, "text": f"{'Expected around' if estimated else 'Due on'} {ahead[0]:%-d %b %Y} (Yahoo). Confirm the date on NSE."}
     if not last_quarter:
-        return {"soon": None, "text": "No date found. Check NSE before entering."}
+        # Without Yahoo's help, use the calendar: the quarter that ended last, if its results may still be due.
+        ended = date(today.year, (today.month - 1) // 3 * 3 + 1, 1) - timedelta(days=1)
+        last = ended + timedelta(days=60 if ended.month == 3 else 45)
+        if today <= last:
+            return {"soon": True, "text": f"Results for the quarter to {ended:%-d %b %Y} are due by {last:%-d %b %Y} and may already be out. Check NSE."}
+        last_quarter = ended
     q = quarter_end(last_quarter + timedelta(days=1))
     last = q + timedelta(days=60 if q.month == 3 else 45)
     if today > last:
@@ -61,38 +66,24 @@ def headlines(items, symbol, name, now):
     return sorted(out, key=lambda x: x["on"], reverse=True)[:5]
 
 
-def one(symbol, name, today):
+def one(symbol, name, today, funda=None):
+    """Checks for one company. Its holding and last quarter come with the fundamentals."""
     import yfinance as yf
-    t, out = yf.Ticker(symbol + ".NS"), {"holding": None, "results": None, "news": None}
-    last = None
-    try:
-        info = t.info or {}
-        x = info.get("heldPercentInsiders")
-        out["holding"] = round(x * 100, 1) if isinstance(x, (int, float)) and x == x else None
-        if info.get("mostRecentQuarter"):
-            last = datetime.fromtimestamp(info["mostRecentQuarter"], timezone.utc).date()
-    except Exception as e:
-        print(f"Holding for {symbol}: {e}")
+    t, funda = yf.Ticker(symbol + ".NS"), funda or {}
+    out = {"holding": funda.get("holding"), "news": None, "dated": False}
+    last, dates, estimated = date.fromisoformat(funda["quarter"]) if funda.get("quarter") else None, [], True
     try:
         cal = t.calendar or {}
+        out["dated"] = bool(cal)
         dates = [d.date() if isinstance(d, datetime) else d for d in cal.get("Earnings Date") or []]
-        out["results"] = next_results(today, last, dates, cal.get("Is Earnings Date Estimate", True))
+        estimated = cal.get("Is Earnings Date Estimate", True)
     except Exception as e:
         print(f"Results date for {symbol}: {e}")
-        out["results"] = next_results(today, last, [], True)
+    out["results"] = next_results(today, last, dates, estimated)
     try:
         out["news"] = headlines(t.news, symbol, name, datetime.now(timezone.utc))
     except Exception as e:
         print(f"News for {symbol}: {e}")
     if out["holding"] is not None:
         out["low"] = out["holding"] < LOW_HOLDING * 100
-    return out
-
-
-def check_all(names, today=None):
-    """{symbol: checks} for {symbol: company name}."""
-    out = {}
-    for s, name in names.items():
-        out[s] = one(s, name, today or date.today())
-        time.sleep(.3)
     return out

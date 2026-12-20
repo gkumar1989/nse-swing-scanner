@@ -21,6 +21,11 @@ if "--force" in sys.argv or stale:
     except Exception as e:
         error = str(e)[:200] or type(e).__name__
         print("Scan failed:", error)
+else:
+    try:
+        scanner.fill()
+    except Exception as e:
+        print("Company data failed:", e)
 if scanner.OUT.exists() and now.weekday() < 5 and (now.hour, now.minute) >= (9, 15):
     try:
         live = scanner.live()

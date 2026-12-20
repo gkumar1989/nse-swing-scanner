@@ -28,8 +28,11 @@ def wait(now, data_day):
 
 if __name__ == "__main__":
     try:
-        day = json.loads(scanner.OUT.read_text())["date"]
+        data = json.loads(scanner.OUT.read_text())
+        day, missing = data["date"], scanner.todo(data)
     except (OSError, ValueError, KeyError):
-        day = ""
+        day, missing = "", []
     seconds = wait(datetime.now(scanner.IST), day)
+    if seconds is None and missing:
+        seconds = 180  # one small run to fill in company data that Yahoo refused after the scan
     print("stop" if seconds is None else seconds)

@@ -52,6 +52,12 @@ def worker():
                 status["error"] = str(e)[:200]
                 status["retry"] = time.time() + 1800
             status["scanning"] = False
+        if time.time() >= status.get("fill", 0):
+            status["fill"] = time.time() + 1200
+            try:
+                scanner.fill()
+            except Exception as e:
+                print("Company data failed:", e, flush=True)
         if scanner.market_open(now) and time.time() - live["tried"] >= LIVE_EVERY:
             live["tried"] = time.time()
             try:

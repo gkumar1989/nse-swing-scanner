@@ -14,7 +14,7 @@ import tracker
 
 IST = timezone(timedelta(hours=5, minutes=30))
 OUT = Path(__file__).parent / "data" / "data.json"
-FORMAT = 8
+FORMAT = 9
 CHART_DAYS = 160
 CRORE = 1e7
 
@@ -232,12 +232,11 @@ def run():
     checked_ok = [r["symbol"] for r in results if not r["failed"]]
     company = fundamentals.check_all(checked_ok, OUT.with_name("fundamentals.json"), day,
                                      {r["symbol"]: r["mcapCr"] for r in results})
-    extra = company_checks.check_all({r["symbol"]: r["name"] for r in results if not r["failed"]})
     scores = {s: x["score"] for s, x in company.items() if x}
     record = tracker.update(OUT.with_name("record.json"), bars, passed, calendar, scores)
     for r in results:
         b, r["funda"] = bars[r["symbol"]], company.get(r["symbol"])
-        r["company"] = extra.get(r["symbol"])
+        r["company"] = None if r["failed"] else company_checks.one(r["symbol"], r["name"], day, r["funda"])
         r["chart"], r["plans"], r["noPlan"] = chart(frames[r["symbol"] + ".NS"].iloc[:len(b.c)], b), {}, {}
         cut = max(0, len(b.c) - CHART_DAYS)
         r["tech"] = ta.overview(b, len(b.c) - 1)
@@ -261,6 +260,48 @@ def run():
     os.replace(tmp, OUT)
     print(f"{day}: checked {checked}, all 10 rules: {sum(not r['failed'] for r in results)}")
     return data
+
+
+def todo(data):
+    """Shares that passed the rules but still lack company data. Gives up after 3 tries a day."""
+    if data.get("tries", 0) >= 3:
+        return []
+    return [r for r in data.get("results", []) if not r["failed"] and (
+        not r.get("funda") or r["funda"].get("partial") or not (r.get("company") or {}).get("dated"))]
+
+
+def fill():
+    """Get missing company data in a small separate run, because Yahoo limits requests after a full scan."""
+    try:
+        data = json.loads(OUT.read_text())
+    except (OSError, ValueError):
+        return
+    rows = todo(data)
+    if not rows:
+        return
+    saved_path, day = OUT.with_name("fundamentals.json"), datetime.now(IST).date()
+    try:
+        saved = json.loads(saved_path.read_text())
+    except (OSError, ValueError):
+        saved = {}
+    for r in rows:
+        s = r["symbol"]
+        if not r.get("funda") or r["funda"].get("partial"):
+            f = fundamentals.fetch(s, r["mcapCr"])
+            if f and not f.get("partial"):
+                r["funda"] = f
+                saved[s] = {**f, "on": str(day), "version": fundamentals.VERSION}
+        fresh = company_checks.one(s, r["name"], day, r.get("funda"))
+        if fresh["news"] is None and r.get("company"):
+            fresh["news"] = r["company"]["news"]
+        r["company"] = fresh
+        time.sleep(1)
+    data["tries"] = data.get("tries", 0) + 1
+    saved_path.write_text(json.dumps(saved))
+    tmp = OUT.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, allow_nan=False))
+    os.replace(tmp, OUT)
+    print(f"Company data: {len(rows)} missing before, {len(todo({**data, 'tries': 0}))} after")
 
 
 def market_open(now):

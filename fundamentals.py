@@ -1,7 +1,7 @@
 """Ten fundamental checks for one company, from Yahoo Finance reports."""
 import json
 import time
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pandas as pd
 
@@ -13,7 +13,7 @@ MIN_PROFIT_GROWTH = .10
 MIN_MARGIN = .08         # net profit / sales
 MIN_CURRENT = 1.0        # short-term assets / short-term debts
 MAX_PE = 40
-VERSION = 3              # raise this after changing a limit, so saved scores are worked out again
+VERSION = 4              # raise this after changing a limit, so saved scores are worked out again
 KEEP_DAYS = 7            # reuse saved company data for this long
 # --------------------------------------------
 
@@ -118,10 +118,11 @@ def assess(info, yearly, quarterly, balance, cash, cap_cr=None):
             "sector": info.get("sector") or ""}
 
 
-def fetch(symbol, cap_cr=None):
+def fetch(symbol, cap_cr=None, tries=1):
+    """One company's checks. Marked partial when Yahoo refuses its details, which a later run fills in."""
     import yfinance as yf
     last = None
-    for attempt in range(3):
+    for attempt in range(tries):
         try:
             t = yf.Ticker(symbol + ".NS")
             info = t.info or {}
@@ -129,19 +130,17 @@ def fetch(symbol, cap_cr=None):
             if not info.get("marketCap") and all(p is None or p.empty for p in parts):
                 raise ValueError("no company data")
             last = assess(info, *parts, cap_cr)
+            held, quarter = info.get("heldPercentInsiders"), info.get("mostRecentQuarter")
+            last["holding"] = round(held * 100, 1) if isinstance(held, (int, float)) and held == held else None
+            last["quarter"] = str(datetime.fromtimestamp(quarter, timezone.utc).date()) if quarter else None
             if info.get("sector"):
                 return last
-            # Without the sector a bank would be judged by the wrong checks, so try again.
             last["partial"] = True
             raise ValueError("Yahoo refused part of the data")
         except Exception as e:
             print(f"Fundamentals for {symbol}: {e}")
-            try:  # ask Yahoo for a new session
-                from yfinance.data import YfData
-                YfData()._cookie = YfData()._crumb = None
-            except Exception:
-                pass
-            time.sleep(3 * (attempt + 1))
+            if attempt + 1 < tries:
+                time.sleep(5)
     return last
 
 
