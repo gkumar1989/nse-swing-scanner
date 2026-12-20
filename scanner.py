@@ -14,7 +14,7 @@ import tracker
 
 IST = timezone(timedelta(hours=5, minutes=30))
 OUT = Path(__file__).parent / "data" / "data.json"
-FORMAT = 6
+FORMAT = 7
 CHART_DAYS = 160
 CRORE = 1e7
 
@@ -52,7 +52,8 @@ def chart(df, b):
     return {"d": b.days[-CHART_DAYS:], "o": tidy(b.o), "h": tidy(b.h), "l": tidy(b.l), "c": tidy(b.c),
             "v": [int(x) for x in b.v[-CHART_DAYS:]], "ema20": tidy(b.ema20), "ema50": tidy(b.ema50),
             "sma150": tidy(c.rolling(150).mean().to_numpy()), "sma200": tidy(c.rolling(200).mean().to_numpy()),
-            "rsi": tidy(b.rsi), "macd": tidy(b.macd), "signal": tidy(b.signal), "vwap": b.vwap_line()}
+            "rsi": tidy(b.rsi), "macd": tidy(b.macd), "signal": tidy(b.signal), "vwap": b.vwap_line(),
+            "upper": tidy(b.upper), "lower": tidy(b.lower)}
 
 
 def evaluate(df, mcap_cr):
@@ -244,8 +245,9 @@ def run():
     for r in results:
         b, r["funda"] = bars[r["symbol"]], company.get(r["symbol"])
         r["chart"], r["plans"], r["noPlan"] = chart(frames[r["symbol"] + ".NS"].iloc[:len(b.c)], b), {}, {}
-        r["tech"] = ta.overview(b, len(b.c) - 1)
         cut = max(0, len(b.c) - CHART_DAYS)
+        r["tech"] = ta.overview(b, len(b.c) - 1)
+        r["tech"]["boxes"] = [[t, j - cut, round(lo, 2), round(hi, 2)] for t, j, lo, hi in r["tech"]["boxes"]]
         for kind, x in record["logic"].items():
             p, reason = ta.setup(b, len(b.c) - 1, kind, tracker.VERSIONS[kind][x["v"]])
             if p:

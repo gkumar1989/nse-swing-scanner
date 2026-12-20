@@ -43,6 +43,9 @@ class Bars:
         self.adx = wild((100 * (pdi - mdi).abs() / (pdi + mdi).replace(0, np.nan)).fillna(0)).to_numpy()
         self.obv = (np.sign(d) * v).cumsum().to_numpy()
         self.obv20 = ema(pd.Series(self.obv), 20).to_numpy()
+        self.mid = c.rolling(20).mean().to_numpy()
+        dev = c.rolling(20).std(ddof=0).to_numpy()
+        self.upper, self.lower = self.mid + 2 * dev, self.mid - 2 * dev
         self.trend = self.supertrend(atr.to_numpy())
         # Average price paid since the 120-day low, weighted by volume.
         typical = (h + l + c) / 3
@@ -385,6 +388,45 @@ def indicators(b, i):
     ]
 
 
+def breakaway_gap(b, i, back=60):
+    """Newest gap up that broke a 20-day high on strong volume and is not filled: (first day, bottom, top)."""
+    for j in range(i, i - back, -1):
+        bottom, top = b.h[j - 1], b.l[j]
+        if (top - bottom >= .25 * b.atr[j] and b.c[j] > b.h[j - 20:j].max()
+                and b.v[j] >= 1.5 * b.v[j - 20:j].mean() and b.l[j:i + 1].min() > bottom):
+            return j - 1, float(bottom), float(top)
+    return None
+
+
+def six_signals(b, i, above, below):
+    """MACD, Bollinger Bands, support and resistance, FVG, order block and breakaway gap."""
+    c, hist = b.c[i], b.macd - b.signal
+    width = (b.upper - b.lower)[i - 119:i + 1] / b.mid[i - 119:i + 1]
+    squeeze = " The bands are narrow, so a big move may be near." if width[-1] <= np.nanquantile(width, .2) else ""
+    if c > b.upper[i]:
+        band = f"Price is above the upper band ({rs(b.upper[i])}), so it may be stretched."
+    elif c > b.mid[i]:
+        band = f"Price is in the upper half, between {rs(b.mid[i])} and {rs(b.upper[i])}."
+    else:
+        band = f"Price is below the middle band ({rs(b.mid[i])})."
+    gap = next((x for x in gaps(b, i, 50) if x[1] < c), None)
+    block = next((x for x in order_blocks(b, i, 50) if x[1] < c), None)
+    away = breakaway_gap(b, i)
+    room, risk = above[0] - c, c - below[0] if below else None
+    zone = lambda x: f"{rs(x[1])} to {rs(x[2])}, from {b.days[x[0]]}"
+    out = [
+        ["MACD", hist[i] > 0, f"{'Above' if hist[i] > 0 else 'Below'} its signal line, and momentum is {'rising' if hist[i] > hist[i - 1] else 'fading'}."],
+        ["Bollinger Bands", b.mid[i] < c <= b.upper[i], band + squeeze],
+        ["Support and resistance", risk is not None and room > risk,
+         f"Resistance {rs(above[0])} is {room / c:.1%} above" + (f", support {rs(below[0])} is {risk / c:.1%} below. " if below else ", with no clear support below. ")
+         + ("More room up than down." if risk is not None and room > risk else "Little room before resistance.")],
+        ["Fair value gap", gap is not None, f"Open gap below the price: {zone(gap)}." if gap else "No open bullish gap in the last 50 days."],
+        ["Order block", block is not None, f"Buyers' zone below the price: {zone(block)}." if block else "No active bullish order block in the last 50 days."],
+        ["Breakaway gap", away is not None, f"Unfilled breakout gap: {zone(away)}." if away else "No unfilled breakout gap in the last 60 days."],
+    ]
+    return [[n, bool(ok), t] for n, ok, t in out], away
+
+
 def overview(b, i):
     """Technical checks and the nearest levels to watch, for any share, with or without a pattern."""
     b.prepare()
@@ -395,8 +437,12 @@ def overview(b, i):
     below = [(b.l[j], f"the swing low of {b.days[j]}") for j in lows if b.l[j] < c]
     below += [(x, t) for x, t in ((b.ema20[i], "the 20 EMA"), (b.ema50[i], "the 50 EMA")) if x < c]
     level = lambda x: [round(float(x[0]), 2), x[1]] if x else None
-    return {"checks": [[bool(ok), t] for ok, t in indicators(b, i)],
-            "above": level(min(above)), "below": level(max(below, default=None))}
+    up, down = level(min(above)), level(max(below, default=None))
+    six, away = six_signals(b, i, up, down)
+    return {"checks": [[bool(ok), t] for ok, t in indicators(b, i)], "above": up, "below": down, "six": six,
+            "boxes": [["FVG", *x] for x in gaps(b, i, 60)[:3]] + [["OB", *x] for x in order_blocks(b, i, 60)[:2]]
+            + ([["BAG", *away]] if away else []),
+            "zones": [[round(x, 2), n] for x, n in zones(b, i) if n >= 3]}
 
 
 def setup(b, i, kind, v):

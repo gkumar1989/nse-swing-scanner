@@ -64,7 +64,7 @@ ol li{margin:8px 0}
     <div class="controls">
       <label>Trade type<select id="type"><option value="swing">Swing</option><option value="short">Short term</option></select></label>
       <label>Show<select id="show"><option value="80">80% or more on both</option><option value="90">90% or more on both</option><option value="98">98% or more on both</option><option value="setup">Entry ready now</option><option value="0">All 10 rules</option><option value="1">Missed one rule, with a setup</option></select></label>
-      <label>Sort by<select id="sort"><option value="score">Best scores</option><option value="vol">Volume rise</option><option value="near">Nearest to high</option><option value="risk">Smallest risk</option><option value="cap">Market cap</option></select></label>
+      <label>Sort by<select id="sort"><option value="score">Best scores</option><option value="six">Most of 6 signals</option><option value="vol">Volume rise</option><option value="near">Nearest to high</option><option value="risk">Smallest risk</option><option value="cap">Market cap</option></select></label>
       <label>Capital (₹)<input id="capital" type="number" min="0" inputmode="numeric"></label>
       <label>Risk per trade (%)<input id="risk" type="number" min="0" max="100" step="0.25" inputmode="decimal"></label>
       <label>Search<input id="search" type="search" placeholder="Name or pattern"></label>
@@ -95,6 +95,8 @@ ol li{margin:8px 0}
     <p><b>Fair value gap (FVG):</b> a strong candle moves so fast that it leaves prices where the candles on each side did not trade. Price often returns there.</p>
     <p><b>Order block (OB):</b> the last falling candle before a strong rise that broke a recent high.</p>
     <p><b>Liquidity sweep:</b> price dips below an earlier low, where many stop orders sit, then closes back above it.</p>
+    <p><b>Breakaway gap (BAG):</b> price jumps above a 20-day high on strong volume and leaves a gap that has not been filled.</p>
+    <p><b>Six signals:</b> MACD, Bollinger Bands, support and resistance, FVG, order block and breakaway gap. They are shown beside the 10 technical checks and do not change that score.</p>
     <h2>Ten confirming checks</h2>
     <p>RSI (14) between 50 and 75, MACD above its signal line, ADX (14) at 20 or more with buyers stronger, price above the 20 EMA, rising volume, OBV above its 20-day average, Supertrend up, price above VWAP, a recent break of structure, and a pullback of no more than 61.8% (Fibonacci).</p>
     <h2>Ten fundamental checks</h2>
@@ -110,7 +112,7 @@ ol li{margin:8px 0}
 <dialog id="graph"><div class="row"><div><h2 id="gTitle"></h2><div class="mute" id="gRead"></div></div><button id="gClose">Close</button></div>
   <div class="seg"><button data-type="swing">Swing</button><button data-type="short">Short term</button></div>
   <div id="plot"></div>
-  <div class="legend"><span><i style="background:var(--pat)"></i>Chart pattern</span><span><i style="background:var(--short)"></i>20 EMA</span><span><i style="background:var(--swing)"></i>50 EMA</span><span><i style="background:var(--ma1)"></i>150 SMA</span><span><i style="background:var(--ma2)"></i>200 SMA</span><span><i style="background:var(--down)"></i>VWAP</span><span>Shaded boxes: FVG and order block (OB)</span><span>Dotted: support or resistance</span></div>
+  <div class="legend"><span><i style="background:var(--pat)"></i>Chart pattern</span><span><i style="background:var(--short)"></i>20 EMA</span><span><i style="background:var(--swing)"></i>50 EMA</span><span><i style="background:var(--ma1)"></i>150 SMA</span><span><i style="background:var(--ma2)"></i>200 SMA</span><span><i style="background:var(--down)"></i>VWAP</span><span><i style="background:var(--mute)"></i>Bollinger Bands</span><span>Shaded boxes: FVG, order block (OB), breakaway gap (BAG)</span><span>Dotted: support or resistance</span></div>
   <dl class="plan" id="gPlan"></dl><div class="why" id="gWhy"></div>
   <div class="actions"><a class="btn" id="gLink" target="_blank" rel="noopener">TradingView</a><button class="primary" id="gAdd">Add trade</button></div>
 </dialog>
@@ -157,11 +159,13 @@ function plan(r){
 const passed=c=>c.filter(x=>x[0]).length;
 const tech=r=>r.tech?passed(r.tech.checks)/r.tech.checks.length*100:0;
 const techList=c=>`<p><b>Technical checks: ${passed(c)} of ${c.length}</b></p><ul>${c.map(c=>`<li><b class="${c[0]?"up":"down"}">${c[0]?"Yes":"No"}</b> ${esc(c[1])}</li>`).join("")}</ul>`;
+const six=r=>r.tech?.six?r.tech.six.filter(x=>x[1]).length:0;
+const sixList=r=>r.tech?.six?`<p><b>Six signals: ${six(r)} of 6 positive</b></p><ul>${r.tech.six.map(x=>`<li><b class="${x[1]?"up":"down"}">${x[1]?"Yes":"No"}</b> <b>${x[0]}:</b> ${esc(x[2])}</li>`).join("")}</ul>`:"";
 const watch=r=>r.tech?`<dl class="plan">${item("Resistance","₹"+n(r.tech.above[0]))}${r.tech.below?item("Support","₹"+n(r.tech.below[0])):""}</dl><p class="mute">Resistance is ${esc(r.tech.above[1])}${r.tech.below?`. Support is ${esc(r.tech.below[1])}`:""}. These are levels to watch, not an entry and stop loss.</p>`:"";
 const both=r=>Math.min(tech(r),r.funda?.score??0);
 const planItems=p=>item("Entry above","₹"+n(p.entry))+item("Stop loss","₹"+n(p.stop))+item("Target","₹"+n(p.target))+item("Risk",n(p.pct,1)+"%")+item("Gain : risk",n(p.rr,1)+" : 1")+item("Quantity",n(p.qty,0));
 const fund=r=>r.funda?`<p><b>Fundamentals: ${r.funda.score}%</b>${r.funda.sector?` (${esc(r.funda.sector)})`:""}</p><ul>${r.funda.checks.map(c=>`<li><b class="${c[0]===true?"up":c[0]===false?"down":"mute"}">${c[0]===true?"Yes":c[0]===false?"No":c[0]===null?"Skipped":"No data"}</b> ${esc(c[1])}</li>`).join("")}</ul>`:`<p><b>Fundamentals:</b> ${r.failed.length?"checked only for stocks that pass all 10 rules.":"could not be checked today, so this stock is not counted as screened."}</p>`;
-const why=r=>whyTech(r)+fund(r);
+const why=r=>whyTech(r)+sixList(r)+fund(r);
 const whyTech=r=>{const x=r.plans[$("type").value];if(!x)return `<p><b>No ${NAME[$("type").value].toLowerCase()} setup.</b> ${esc(r.noPlan[$("type").value])} Wait for a pattern before entering.</p>${r.tech?techList(r.tech.checks):""}`;
   return `<p><b>Pattern:</b> ${x.pattern}, confirmed by ${x.score} of ${x.checks.length} checks.</p><p><b>Entry:</b> ${x.why.entry}</p><p><b>Stop loss:</b> ${x.why.stop}</p><p><b>Target:</b> ${x.why.target}</p><p><b>Technical checks: ${n(x.score/x.checks.length*100,0)}%</b></p><ul>${x.checks.map(c=>`<li><b class="${c[0]?"up":"down"}">${c[0]?"Yes":"No"}</b> ${c[1]}</li>`).join("")}</ul>`};
 const NAME={swing:"Swing",short:"Short term"},dt=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
@@ -206,11 +210,11 @@ function drawGraph(){
   const line=(a,y,c)=>`<polyline fill="none" stroke="var(--${c})" stroke-width="1.5" points="${idx.filter(i=>a[i]!=null).map(i=>X(i)+","+y(a[i])).join(" ")}"/>`;
   let o="";
   if(p)o+=`<rect x="${x0}" y="${Y(p.target)}" width="${W-G-x0}" height="${Y(p.entry)-Y(p.target)}" fill="var(--up)" opacity=".16"/><rect x="${x0}" y="${Y(p.entry)}" width="${W-G-x0}" height="${Y(p.stop)-Y(p.entry)}" fill="var(--down)" opacity=".16"/>`;
-  if(x)for(const[z]of x.zones)if(z>lo&&z<hi)o+=`<path d="M0 ${Y(z)}H${W-G}" stroke="var(--mute)" stroke-dasharray="1 4" stroke-width="1.5"/>`;
-  if(x)for(const[t,j,a,b]of x.boxes)if(b>lo&&a<hi){const q=Math.max(0,X(j)-step/2),c=t==="FVG"?"swing":"ma1";o+=`<rect x="${q}" y="${Y(b)}" width="${x0-q}" height="${Math.max(2,Y(a)-Y(b))}" fill="var(--${c})" opacity=".2"/><text x="${q+3}" y="${Y(a)+12}" style="fill:var(--${c});font-weight:600">${t}</text>`}
+  for(const[z]of r.tech?.zones||[])if(z>lo&&z<hi)o+=`<path d="M0 ${Y(z)}H${W-G}" stroke="var(--mute)" stroke-dasharray="1 4" stroke-width="1.5"/>`;
+  for(const[t,j,a,b]of r.tech?.boxes||[])if(b>lo&&a<hi){const q=Math.max(0,X(j)-step/2),c={FVG:"swing",OB:"ma1",BAG:"up"}[t];o+=`<rect x="${q}" y="${Y(b)}" width="${x0-q}" height="${Math.max(2,Y(a)-Y(b))}" fill="var(--${c})" opacity=".2"/><text x="${q+3}" y="${Y(a)+12}" style="fill:var(--${c});font-weight:600">${t}</text>`}
   for(const i of idx){const c=k.c[i]>=k.o[i]?"var(--up)":"var(--down)",a=Y(Math.max(k.c[i],k.o[i])),b=Y(Math.min(k.c[i],k.o[i])),vh=k.v[i]/vm*36;
     o+=`<path d="M${X(i)} ${Y(k.h[i])}V${Y(k.l[i])}" stroke="${c}"/><rect x="${X(i)-w/2}" y="${a}" width="${w}" height="${Math.max(1,b-a)}" fill="${c}"/><rect x="${X(i)-w/2}" y="${PH+44-vh}" width="${w}" height="${vh}" fill="${c}" opacity=".45"/>`}
-  o+=`<g clip-path="url(#cp)">${line(k.ema20,Y,"short")+line(k.ema50,Y,"swing")+line(k.sma150,Y,"ma1")+line(k.sma200,Y,"ma2")+line(k.vwap,Y,"down")}</g>`;
+  o+=`<g clip-path="url(#cp)">${line(k.ema20,Y,"short")+line(k.ema50,Y,"swing")+line(k.sma150,Y,"ma1")+line(k.sma200,Y,"ma2")+line(k.vwap,Y,"down")+(k.upper?line(k.upper,Y,"mute")+line(k.lower,Y,"mute"):"")}</g>`;
   if(x)for(const[a,b,c,d]of x.lines)o+=`<path d="M${X(a)} ${Y(b)}L${X(c)} ${Y(d)}" stroke="var(--pat)" stroke-width="2.5" stroke-linecap="round"/>`;
   const tag=(t,y)=>`<text x="${W-G+6}" y="${y}">${t}</text>`,RT=PH+54,RY=v=>RT+50-v/2;
   o+=tag("Volume",PH+30)+`<path d="M0 ${RY(75)}H${W-G}M0 ${RY(50)}H${W-G}" stroke="var(--line)"/>`+line(k.rsi,RY,"swing")+tag("RSI "+n(k.rsi[L-1],0),RT+30);
@@ -239,7 +243,7 @@ function spark(a){
 const item=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
 function drawScan(){
   const show=$("show").value,q=$("search").value.trim().toLowerCase(),type=$("type").value;
-  const key={score:r=>-both(r)*1000-tech(r)-(r.funda?.score??0),vol:r=>-r.volRatio,near:r=>-r.close/r.hi52,risk:r=>plan(r)?.pct??1e9,cap:r=>-(r.mcapCr||0)}[$("sort").value];
+  const key={six:r=>-six(r)*1000-both(r),score:r=>-both(r)*1000-tech(r)-(r.funda?.score??0),vol:r=>-r.volRatio,near:r=>-r.close/r.hi52,risk:r=>plan(r)?.pct??1e9,cap:r=>-(r.mcapCr||0)}[$("sort").value];
   const all=(data.results||[]).filter(r=>show==="1"?r.failed.length===1:!r.failed.length),min=+show>1?+show:0;
   const hit=all.filter(r=>min?both(r)>=min:show!=="setup"||r.plans[type]);
   const rows=hit.filter(r=>(r.symbol+" "+r.name+" "+(r.plans[type]?.pattern||"")).toLowerCase().includes(q)).sort((a,b)=>key(a)-key(b)||!a.plans[type]-!b.plans[type]);
@@ -248,7 +252,7 @@ function drawScan(){
   $("list").innerHTML=rows.map(r=>{const p=plan(r),x=r.plans[type];return `<article class="card">
    <div class="row"><div><h2>${esc(r.symbol)}</h2><div class="mute name">${esc(r.name)}</div></div>${priceBox(r)}</div>
    ${r.failed.length?`<p class="mute">Missed: ${RULES[r.failed[0]-1]}</p>`:""}${spark(r.chart.c.slice(-60))}
-   ${p?`<p><b class="up">Entry ready: ${x.pattern}</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}</p>${liveNote(r,p)}<dl class="plan">${planItems(p)}</dl><details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`:`<p><b>Watch: no ${NAME[type].toLowerCase()} entry yet</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}</p>${watch(r)}<details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`}
+   ${p?`<p><b class="up">Entry ready: ${x.pattern}</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${liveNote(r,p)}<dl class="plan">${planItems(p)}</dl><details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`:`<p><b>Watch: no ${NAME[type].toLowerCase()} entry yet</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${watch(r)}<details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`}
    <div class="actions"><button data-graph="${esc(r.symbol)}">View graph</button>${p?`<button class="primary" data-add="${esc(r.symbol)}">Add trade</button>`:""}</div></article>`}).join("")||(data.date?min&&!q?`<p><b>No share scored ${min}% on both today.</b> ${min===98?"This is a very strict filter, so many days will have none. ":""}${best&&both(best)?`The closest is ${esc(best.symbol)}: technical ${n(tech(best),0)}%, fundamental ${best.funda.score}%.`:""} Choose a lower score under “Show” to see more.</p>`:`<p>${show==="setup"?`No share has a ${NAME[type].toLowerCase()} entry now. Try the other trade type, or “80% or more on both” for shares to watch.`:"No shares to show. Try another option under “Show”."}</p>`:"");
 }
 function drawTrades(){
