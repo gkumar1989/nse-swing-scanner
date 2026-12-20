@@ -1,5 +1,4 @@
 """Daily NSE swing scan. Applies 10 rules and writes data/data.json."""
-import io
 import json
 import os
 import time
@@ -8,13 +7,14 @@ from pathlib import Path
 
 import pandas as pd
 
+import company as company_checks
 import fundamentals
 import ta
 import tracker
 
 IST = timezone(timedelta(hours=5, minutes=30))
 OUT = Path(__file__).parent / "data" / "data.json"
-FORMAT = 7
+FORMAT = 8
 CHART_DAYS = 160
 CRORE = 1e7
 
@@ -122,15 +122,7 @@ def universe():
     if len(found) >= 1000:
         return found
 
-    print("Using the NSE stock list instead")
-    from curl_cffi import requests
-    r = requests.get("https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv",
-                     impersonate="chrome", timeout=30)
-    r.raise_for_status()
-    t = pd.read_csv(io.StringIO(r.text))
-    t.columns = t.columns.str.strip()
-    t = t[t["SERIES"].str.strip().isin(["EQ", "BE"])]
-    return {f"{s}.NS": (n, None) for s, n in zip(t["SYMBOL"], t["NAME OF COMPANY"])}
+    raise RuntimeError("Yahoo's share list is not available")
 
 
 def lookup_mcap(symbol):
@@ -240,10 +232,12 @@ def run():
     checked_ok = [r["symbol"] for r in results if not r["failed"]]
     company = fundamentals.check_all(checked_ok, OUT.with_name("fundamentals.json"), day,
                                      {r["symbol"]: r["mcapCr"] for r in results})
+    extra = company_checks.check_all({r["symbol"]: r["name"] for r in results if not r["failed"]})
     scores = {s: x["score"] for s, x in company.items() if x}
     record = tracker.update(OUT.with_name("record.json"), bars, passed, calendar, scores)
     for r in results:
         b, r["funda"] = bars[r["symbol"]], company.get(r["symbol"])
+        r["company"] = extra.get(r["symbol"])
         r["chart"], r["plans"], r["noPlan"] = chart(frames[r["symbol"] + ".NS"].iloc[:len(b.c)], b), {}, {}
         cut = max(0, len(b.c) - CHART_DAYS)
         r["tech"] = ta.overview(b, len(b.c) - 1)

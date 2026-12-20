@@ -38,7 +38,7 @@ svg{display:block}.spark{width:100%;height:54px;margin:10px 0}
 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin:0}
 dt{font-size:12px;color:var(--mute)}dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .plan{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
-details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}.why p{font-size:14px}
+.why a{color:var(--accent)}details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}.why p{font-size:14px}
 .actions{display:flex;gap:8px;margin-top:14px}.actions>*{flex:1}
 a.btn{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:8px;color:inherit;text-decoration:none}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(92vw,400px);padding:20px}
@@ -104,6 +104,9 @@ ol li{margin:8px 0}
     <p>Debt, cash and current ratio are skipped for banks and finance companies. Missing data counts as not confirmed.</p>
     <h2>How shares are chosen</h2>
     <p>A share must first pass your 10 scan rules. It is then scored on 10 technical and 10 fundamental checks. “Entry ready” means a chart pattern also gives an entry, stop loss and target. “Watch” means the share is strong, but has no entry yet.</p>
+    <h2>Checks before buying</h2>
+    <p><b>Promoter and insider holding</b> below 35% is flagged. <b>Results</b> due within 14 days are flagged, because the price can jump past a stop loss. <b>News</b> from the last 30 days is flagged when a headline has a word such as fraud, SEBI, default or resigns. This word check can miss bad news, so read the headlines.</p>
+    <p><b>Pledged shares</b> must be checked by you, because NSE does not allow automatic collection. Your answer is saved on this phone for 90 days. None of these checks changes the scores.</p>
     <h2>What 98% means</h2>
     <p>The score is the share of checks passed. With 10 checks, 98% means passing all of them, on both sides. <b>It is not a 98% chance of profit.</b> The Results tab shows how often these shares really reach their targets.</p>
     <p class="mute">These are calculations, not advice. Gaps can cause bigger losses than planned. Check the chart, news and results dates before trading.</p>
@@ -116,7 +119,7 @@ ol li{margin:8px 0}
   <dl class="plan" id="gPlan"></dl><div class="why" id="gWhy"></div>
   <div class="actions"><a class="btn" id="gLink" target="_blank" rel="noopener">TradingView</a><button class="primary" id="gAdd">Add trade</button></div>
 </dialog>
-<dialog id="dlg"><form method="dialog"><h2 id="dTitle"></h2>
+<dialog id="dlg"><form method="dialog"><h2 id="dTitle"></h2><p class="mute" id="dNote"></p>
   <label>Buy price (₹)<input name="entry" type="number" step="0.01" min="0.01" required></label>
   <label>Quantity<input name="qty" type="number" step="1" min="1" required></label>
   <label>Stop (₹)<input name="stop" type="number" step="0.01" min="0.01" required></label>
@@ -165,7 +168,33 @@ const watch=r=>r.tech?`<dl class="plan">${item("Resistance","₹"+n(r.tech.above
 const both=r=>Math.min(tech(r),r.funda?.score??0);
 const planItems=p=>item("Entry above","₹"+n(p.entry))+item("Stop loss","₹"+n(p.stop))+item("Target","₹"+n(p.target))+item("Risk",n(p.pct,1)+"%")+item("Gain : risk",n(p.rr,1)+" : 1")+item("Quantity",n(p.qty,0));
 const fund=r=>r.funda?`<p><b>Fundamentals: ${r.funda.score}%</b>${r.funda.sector?` (${esc(r.funda.sector)})`:""}</p><ul>${r.funda.checks.map(c=>`<li><b class="${c[0]===true?"up":c[0]===false?"down":"mute"}">${c[0]===true?"Yes":c[0]===false?"No":c[0]===null?"Skipped":"No data"}</b> ${esc(c[1])}</li>`).join("")}</ul>`:`<p><b>Fundamentals:</b> ${r.failed.length?"checked only for stocks that pass all 10 rules.":"could not be checked today, so this stock is not counted as screened."}</p>`;
-const why=r=>whyTech(r)+sixList(r)+fund(r);
+let pledges=load("pledges",{});
+const pledge=s=>{const p=pledges[s];return p&&Date.now()-p.at<90*864e5?p.v:""};
+function flags(r){
+  const c=r.company,out=[];if(!c)return out;
+  if(c.results?.soon)out.push("Results may come soon");
+  if(c.low)out.push(`Low promoter holding (${n(c.holding,1)}%)`);
+  if(c.news?.some(x=>x.risk))out.push("News to read");
+  if(pledge(r.symbol)==="yes")out.push("Shares are pledged");
+  return out;
+}
+const flagLine=r=>r.company?`<p class="mute">${flags(r).length?`<b class="down">Check first:</b> ${flags(r).join(", ")}. `:""}${pledge(r.symbol)?"":"Pledged shares not checked yet."}</p>`:"";
+function checksBeforeBuying(r){
+  const c=r.company;if(!c)return "";
+  const row=(ok,k,t)=>`<li><b class="${ok===true?"up":ok===false?"down":"mute"}">${ok===true?"OK":ok===false?"Check":"Unknown"}</b> <b>${k}:</b> ${t}</li>`,p=pledge(r.symbol),risky=c.news?.some(x=>x.risk);
+  return `<p><b>Before you buy</b></p><ul>
+   ${row(c.holding==null?null:!c.low,"Promoter and insider holding",c.holding==null?"Yahoo has no figure.":`${n(c.holding,1)}% (Yahoo, can differ from the official filing).${c.low?" This is below 35%. Some well-run companies have no promoter, so find out which applies.":""}`)}
+   ${row(c.results?.soon==null?null:!c.results.soon,"Next results",esc(c.results?.text||"No date found. Check NSE."))}
+   ${row(c.news==null?null:!risky,"News, last 30 days",c.news==null?"Could not be loaded.":c.news.length?c.news.map(x=>`<br>${x.risk?"<b class=down>Read:</b> ":""}<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a> <span class="mute">${esc(x.by)}, ${dt(x.on)}</span>`).join(""):"No headlines about this company on Yahoo.")}
+   ${row(p==="no"?true:p==="yes"?false:null,"Pledged shares",p?`You marked this on ${new Date(pledges[r.symbol].at).toLocaleDateString("en-IN",{day:"numeric",month:"short"})}.`:"Not checked yet.")}</ul>
+   <p>Look up <b>${esc(r.symbol)}</b> on <a href="https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(r.symbol)}" target="_blank" rel="noopener">NSE's page for this share</a> (Promoter Pledge Details) or <a href="https://www.nseindia.com/companies-listing/corporate-filings-pledged-data" target="_blank" rel="noopener">NSE's pledged data list</a>, then record what you find:</p>
+   <label>Pledged shares<select data-pledge="${esc(r.symbol)}"><option value="">Not checked</option><option value="no"${p==="no"?" selected":""}>None or very low</option><option value="yes"${p==="yes"?" selected":""}>Shares are pledged</option></select></label>`;
+}
+document.addEventListener("change",e=>{const s=e.target.dataset?.pledge;if(!s)return;
+  if(e.target.value)pledges[s]={v:e.target.value,at:Date.now()};else delete pledges[s];
+  save("pledges",pledges);const open=[...document.querySelectorAll("#list details[open]")].map(d=>d.closest("article").dataset.sym);
+  drawScan();for(const a of document.querySelectorAll("#list article"))if(open.includes(a.dataset.sym))a.querySelector("details").open=true;if(shown)drawGraph()});
+const why=r=>checksBeforeBuying(r)+whyTech(r)+sixList(r)+fund(r);
 const whyTech=r=>{const x=r.plans[$("type").value];if(!x)return `<p><b>No ${NAME[$("type").value].toLowerCase()} setup.</b> ${esc(r.noPlan[$("type").value])} Wait for a pattern before entering.</p>${r.tech?techList(r.tech.checks):""}`;
   return `<p><b>Pattern:</b> ${x.pattern}, confirmed by ${x.score} of ${x.checks.length} checks.</p><p><b>Entry:</b> ${x.why.entry}</p><p><b>Stop loss:</b> ${x.why.stop}</p><p><b>Target:</b> ${x.why.target}</p><p><b>Technical checks: ${n(x.score/x.checks.length*100,0)}%</b></p><ul>${x.checks.map(c=>`<li><b class="${c[0]?"up":"down"}">${c[0]?"Yes":"No"}</b> ${c[1]}</li>`).join("")}</ul>`};
 const NAME={swing:"Swing",short:"Short term"},dt=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
@@ -234,7 +263,7 @@ $("gClose").onclick=()=>$("graph").close();
 $("graph").onclose=()=>shown=null;
 addEventListener("resize",()=>{if(shown)drawGraph()});
 function setType(t){$("type").value=t;$("type").oninput()}
-function addTrade(r){editing={t:{symbol:r.symbol,type:$("type").value,date:new Date().toLocaleDateString("en-IN"),...plan(r)}};openTrade(editing.t)}
+function addTrade(r){const f=flags(r);$("dNote").textContent=(f.length?`Check first: ${f.join(", ")}. `:"")+(pledge(r.symbol)?"":"You have not checked pledged shares yet.");editing={t:{symbol:r.symbol,type:$("type").value,date:new Date().toLocaleDateString("en-IN"),...plan(r)}};openTrade(editing.t)}
 $("gAdd").onclick=()=>{const r=shown;$("graph").close();addTrade(r)};
 function spark(a){
   const lo=Math.min(...a),span=Math.max(...a)-lo||1;
@@ -249,11 +278,11 @@ function drawScan(){
   const rows=hit.filter(r=>(r.symbol+" "+r.name+" "+(r.plans[type]?.pattern||"")).toLowerCase().includes(q)).sort((a,b)=>key(a)-key(b)||!a.plans[type]-!b.plans[type]);
   const best=[...all].sort((a,b)=>both(b)-both(a))[0];
   $("count").textContent=data.date?`${n(data.checked,0)} checked, ${all.length} ${show==="1"?"missed one rule":"passed your 10 rules"}${min?`, ${hit.length} scored ${min}% or more on both technical and fundamental checks`:""}.`:"";
-  $("list").innerHTML=rows.map(r=>{const p=plan(r),x=r.plans[type];return `<article class="card">
+  $("list").innerHTML=rows.map(r=>{const p=plan(r),x=r.plans[type];return `<article class="card" data-sym="${esc(r.symbol)}">
    <div class="row"><div><h2>${esc(r.symbol)}</h2><div class="mute name">${esc(r.name)}</div></div>${priceBox(r)}</div>
    ${r.failed.length?`<p class="mute">Missed: ${RULES[r.failed[0]-1]}</p>`:""}${spark(r.chart.c.slice(-60))}
    ${p?`<p><b class="up">Entry ready: ${x.pattern}</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${liveNote(r,p)}<dl class="plan">${planItems(p)}</dl><details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`:`<p><b>Watch: no ${NAME[type].toLowerCase()} entry yet</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${watch(r)}<details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`}
-   <div class="actions"><button data-graph="${esc(r.symbol)}">View graph</button>${p?`<button class="primary" data-add="${esc(r.symbol)}">Add trade</button>`:""}</div></article>`}).join("")||(data.date?min&&!q?`<p><b>No share scored ${min}% on both today.</b> ${min===98?"This is a very strict filter, so many days will have none. ":""}${best&&both(best)?`The closest is ${esc(best.symbol)}: technical ${n(tech(best),0)}%, fundamental ${best.funda.score}%.`:""} Choose a lower score under “Show” to see more.</p>`:`<p>${show==="setup"?`No share has a ${NAME[type].toLowerCase()} entry now. Try the other trade type, or “80% or more on both” for shares to watch.`:"No shares to show. Try another option under “Show”."}</p>`:"");
+   ${flagLine(r)}<div class="actions"><button data-graph="${esc(r.symbol)}">View graph</button>${p?`<button class="primary" data-add="${esc(r.symbol)}">Add trade</button>`:""}</div></article>`}).join("")||(data.date?min&&!q?`<p><b>No share scored ${min}% on both today.</b> ${min===98?"This is a very strict filter, so many days will have none. ":""}${best&&both(best)?`The closest is ${esc(best.symbol)}: technical ${n(tech(best),0)}%, fundamental ${best.funda.score}%.`:""} Choose a lower score under “Show” to see more.</p>`:`<p>${show==="setup"?`No share has a ${NAME[type].toLowerCase()} entry now. Try the other trade type, or “80% or more on both” for shares to watch.`:"No shares to show. Try another option under “Show”."}</p>`:"");
 }
 function drawTrades(){
   $("tradeList").innerHTML=trades.map((t,i)=>{const c=live(t.symbol)?.[0]??data.prices?.[t.symbol],pl=c==null?null:(c-t.entry)*t.qty;
@@ -274,7 +303,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   if(d.add)addTrade(data.results.find(x=>x.symbol===d.add));
   if(d.graph){shown=data.results.find(x=>x.symbol===d.graph);$("graph").showModal();drawGraph()}
   if(d.type)setType(d.type);
-  if(d.edit!=null){editing={i:+d.edit,t:trades[d.edit]};openTrade(editing.t)}
+  if(d.edit!=null){$("dNote").textContent="";editing={i:+d.edit,t:trades[d.edit]};openTrade(editing.t)}
   if(d.del!=null&&confirm("Remove this trade?")){trades.splice(+d.del,1);save("trades",trades);drawTrades()}});
 function tab(t){for(const b of document.querySelectorAll("[data-tab]")){b.setAttribute("aria-selected",b.dataset.tab===t);$(b.dataset.tab).hidden=b.dataset.tab!==t}}
 for(const i of["type","show","sort","search","capital","risk"])$(i).oninput=()=>{save("settings",{capital:+$("capital").value,risk:+$("risk").value,type:$("type").value});drawScan();if(shown)drawGraph()};
