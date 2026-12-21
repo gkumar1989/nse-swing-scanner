@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bollinger W-bottom scan</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#131722;--panel:#1e222d;--line:#2a2e39;--text:#d1d4dc;--dim:#787b86;--green:#26a69a;--red:#ef5350;--blue:#2962ff;--gold:#f7a600}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,sans-serif}
+header{padding:12px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:17px;margin:0}
+.meta{color:var(--dim);font-size:12px;margin-top:3px}
+.wrap{display:flex;flex-direction:column}
+@media(min-width:900px){.wrap{flex-direction:row}.list{width:340px;height:calc(100vh - 60px);overflow:auto;border-right:1px solid var(--line)}.main{flex:1}}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;color:var(--dim);padding:10px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--text);border-color:var(--blue)}
+.item{padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:hover,.item.on{background:var(--panel)}
+.item b{font-size:14px}
+.item .sub{color:var(--dim);font-size:12px}
+.tag{font-size:11px;padding:1px 6px;border-radius:3px;margin-left:6px}
+.tag.c{background:rgba(38,166,154,.2);color:var(--green)}.tag.w{background:rgba(247,166,0,.18);color:var(--gold)}
+.main{padding:10px 12px}
+.title{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.title h2{margin:0;font-size:18px}
+.links a{color:#5b9cff;margin-right:12px;font-size:13px;text-decoration:none}
+#chart{width:100%;height:440px;margin-top:8px}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.lv{background:var(--panel);border-radius:6px;padding:8px 10px}
+.lv span{display:block;color:var(--dim);font-size:11px}
+.lv b{font-size:16px}
+.checks{margin-top:10px;font-size:13px}
+.checks div{padding:2px 0}
+.ok{color:var(--green)}.no{color:var(--red)}
+.empty{padding:20px 14px;color:var(--dim)}
+.note{color:var(--dim);font-size:12px;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bollinger W-bottom scan · NSE & BSE</h1>
+  <div class="meta" id="meta">Loading…</div>
+</header>
+<div class="wrap">
+  <div class="list">
+    <div class="tabs"><button id="tc" class="on">Confirmed</button><button id="tw">Waiting</button></div>
+    <div id="items"></div>
+  </div>
+  <div class="main" id="main"><div class="empty">Pick a stock to see its chart.</div></div>
+</div>
+<script>
+let DATA = {results: []}, TAB = "confirmed", CUR = null, chart = null;
+const $ = id => document.getElementById(id);
+const CHECKS = {rsiRising: "RSI rising", macdRising: "MACD histogram rising", aboveEma9: "Close above 9 EMA",
+  volumeUp: "Volume at least 1.2× 20-day average", belowPoc: "Entry at or below volume point of control"};
+
+function list() {
+  const rows = DATA.results.filter(r => r.status === TAB);
+  $("tc").textContent = `Confirmed (${DATA.results.filter(r => r.status === "confirmed").length})`;
+  $("tw").textContent = `Waiting (${DATA.results.filter(r => r.status === "waiting").length})`;
+  $("items").innerHTML = rows.length ? rows.map((r, i) => `
+    <div class="item${CUR === r ? " on" : ""}" data-i="${DATA.results.indexOf(r)}">
+      <b>${r.code}</b><span class="tag ${r.status[0]}">${r.status}</span>
+      <span class="sub" style="float:right">${r.exchange}</span>
+      <div class="sub">${r.name}</div>
+      <div class="sub">Buy above ${r.entry} · SL ${r.stop} · Tgt ${r.target} · ${r.score}/5</div>
+    </div>`).join("") : `<div class="empty">No ${TAB} setups in the latest scan.</div>`;
+  document.querySelectorAll(".item").forEach(el => el.onclick = () => show(DATA.results[+el.dataset.i]));
+}
+
+function show(r) {
+  CUR = r; list();
+  const L = r.links;
+  $("main").innerHTML = `
+    <div class="title"><h2>${r.code}</h2><span class="sub">${r.name} · ${r.exchange}</span>
+      <span class="tag ${r.status[0]}">${r.status === "confirmed" ? "Confirmed " + r.confirmDate : "Waiting for confirmation"}</span></div>
+    <div class="links"><a href="${L.tradingview}" target="_blank" rel="noopener">Open in TradingView</a>
+      <a href="${L.screener}" target="_blank" rel="noopener">Screener.in</a>
+      <a href="${L.yahoo}" target="_blank" rel="noopener">Yahoo Finance</a></div>
+    <div id="chart"></div>
+    <div class="levels">
+      <div class="lv"><span>Buy above (entry)</span><b style="color:#5b9cff">${r.entry}</b></div>
+      <div class="lv"><span>Stop-loss</span><b style="color:var(--red)">${r.stop}</b></div>
+      <div class="lv"><span>Target (middle band)</span><b style="color:var(--green)">${r.target}</b></div>
+      <div class="lv"><span>Room to target</span><b>${r.roomPct}%</b></div>
+      <div class="lv"><span>Reward : risk</span><b>${r.rewardRisk ?? "-"}</b></div>
+      <div class="lv"><span>Last close</span><b>${r.close}</b></div>
+    </div>
+    <div class="checks">${Object.entries(CHECKS).map(([k, t]) =>
+      `<div class="${r.checks[k] ? "ok" : "no"}">${r.checks[k] ? "✓" : "✗"} ${t}</div>`).join("")}
+      ${r.poc ? `<div class="sub">Volume point of control (60 days): ${r.poc}</div>` : ""}</div>
+    <div class="note">1st low: close below the lower band on ${r.outsideDate}. 2nd low: closed back inside on ${r.insideDate}.
+      ${r.status === "waiting" ? "Wait for a candle to close above " + r.entry + " before entering." : ""}
+      Prices from Yahoo Finance can be late or wrong. Check on TradingView before acting. Not investment advice.</div>`;
+  draw(r);
+}
+
+function draw(r) {
+  const el = $("chart"), c = r.chart;
+  if (chart) { chart.remove(); chart = null; }
+  chart = LightweightCharts.createChart(el, {
+    width: el.clientWidth, height: el.clientHeight,
+    layout: {background: {color: "#131722"}, textColor: "#d1d4dc"},
+    grid: {vertLines: {color: "#1f2430"}, horzLines: {color: "#1f2430"}},
+    rightPriceScale: {borderColor: "#2a2e39"}, timeScale: {borderColor: "#2a2e39"},
+    crosshair: {mode: LightweightCharts.CrosshairMode.Normal}
+  });
+  const candles = chart.addCandlestickSeries({upColor: "#26a69a", downColor: "#ef5350", borderVisible: false,
+    wickUpColor: "#26a69a", wickDownColor: "#ef5350"});
+  candles.priceScale().applyOptions({scaleMargins: {top: .06, bottom: .24}});
+  candles.setData(c.d.map((t, i) => ({time: t, open: c.o[i], high: c.h[i], low: c.l[i], close: c.c[i]})));
+  const band = (arr, color, style) => {
+    const s = chart.addLineSeries({color, lineWidth: 1, lineStyle: style, priceLineVisible: false, lastValueVisible: false,
+      crosshairMarkerVisible: false});
+    s.setData(c.d.map((t, i) => arr[i] == null ? {time: t} : {time: t, value: arr[i]}));
+  };
+  band(c.up, "#2962ff", 0); band(c.mid, "#ff6d00", 0); band(c.lo, "#2962ff", 0);
+  const vol = chart.addHistogramSeries({priceFormat: {type: "volume"}, priceScaleId: "vol", lastValueVisible: false,
+    priceLineVisible: false});
+  chart.priceScale("vol").applyOptions({scaleMargins: {top: .82, bottom: 0}});
+  vol.setData(c.d.map((t, i) => ({time: t, value: c.v[i], color: c.c[i] >= c.o[i] ? "rgba(38,166,154,.45)" : "rgba(239,83,80,.45)"})));
+  const marks = [
+    {time: r.outsideDate, position: "belowBar", color: "#ef5350", shape: "arrowUp", text: "1st low (outside)"},
+    {time: r.insideDate, position: "belowBar", color: "#f7a600", shape: "arrowUp", text: "2nd low (inside)"}];
+  if (r.confirmDate) marks.push({time: r.confirmDate, position: "aboveBar", color: "#26a69a", shape: "arrowDown", text: "Confirmation"});
+  candles.setMarkers(marks.sort((a, b) => a.time < b.time ? -1 : 1));
+  const line = (price, color, title) => candles.createPriceLine({price, color, lineWidth: 2,
+    lineStyle: LightweightCharts.LineStyle.Dashed, axisLabelVisible: true, title});
+  line(r.entry, "#5b9cff", "Entry"); line(r.stop, "#ef5350", "Stop-loss"); line(r.target, "#26a69a", "Target");
+  chart.timeScale().setVisibleLogicalRange({from: c.d.length - 70, to: c.d.length + 3});
+}
+
+$("tc").onclick = () => { TAB = "confirmed"; $("tc").className = "on"; $("tw").className = ""; list(); };
+$("tw").onclick = () => { TAB = "waiting"; $("tw").className = "on"; $("tc").className = ""; list(); };
+addEventListener("resize", () => chart && chart.applyOptions({width: $("chart").clientWidth}));
+
+fetch("bb_w.json", {cache: "no-store"}).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+  DATA = d; const m = d.meta || {};
+  $("meta").textContent = `Data up to ${m.lastDay} · ${m.scanned} shares checked · run ${m.ranAt} India time`;
+  list();
+  const first = DATA.results.find(r => r.status === "confirmed") || DATA.results[0];
+  if (first) { if (first.status !== TAB) $("tw").click(); show(first); }
+}).catch(() => { $("meta").textContent = "No scan results yet. Run the “Bollinger W scan” workflow on GitHub."; list(); });
+</script>
+</body>
+</html>

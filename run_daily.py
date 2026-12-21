@@ -37,6 +37,9 @@ site = here / "site"
 site.mkdir(exist_ok=True)
 for name in ("index.html", "manifest.json", "icon-192.png", "icon-512.png"):
     shutil.copy(here / name, site / name)
+shutil.copy(here / "bbw.html", site / "bbw.html")  # Bollinger W-bottom page
+if (here / "data" / "bb_w.json").exists():
+    shutil.copy(here / "data" / "bb_w.json", site / "bb_w.json")
 data = json.loads(scanner.OUT.read_text()) if scanner.OUT.exists() else {}
 (site / "data").write_text(json.dumps({**data, "live": live, "status": {"scanning": False, "error": error}}))
 if error:
