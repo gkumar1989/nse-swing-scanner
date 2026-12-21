@@ -64,6 +64,9 @@ def universe():
             quotes = page.get("quotes", [])
             for q in quotes:
                 s, cap = q.get("symbol", ""), q.get("marketCap")
+                name = q.get("longName") or q.get("shortName") or s
+                if q.get("quoteType", "EQUITY") != "EQUITY" or " ETF" in f" {name.upper()}" or "BEES" in s:
+                    continue  # shares only, no ETFs
                 found[s] = (q.get("longName") or q.get("shortName") or s, cap / CRORE if cap else None)
             offset += len(quotes)
             if not quotes or offset >= page.get("total", 0):
@@ -295,6 +298,8 @@ def run():
     if len(stocks) < 500:
         raise RuntimeError(f"Only {len(stocks)} shares listed by Yahoo; not scanning")
     frames = history(list(stocks))
+    from scanner import add_newest  # Yahoo often leaves the latest day out of long histories
+    frames = add_newest(frames)
     rows, scanned, last_days = [], 0, []
     for sym, df in frames.items():
         exchange, code, name, cap = stocks[sym]
