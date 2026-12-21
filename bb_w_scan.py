@@ -317,6 +317,10 @@ def run():
         r = describe(x, w)
         if r["target"] <= r["entry"]:
             continue  # no room to the middle band
+        if w["conf"] is not None:
+            after = x.iloc[w["conf"] + 1:]
+            if len(after) and (after["l"].min() <= r["stop"] or after["h"].max() >= r["target"]):
+                continue  # already stopped out or already reached the target
         rows.append({"symbol": sym, "exchange": exchange, "code": code, "name": name,
                      "mcapCr": round(cap) if cap else None, **r, "links": links(exchange, code)})
     rows.sort(key=lambda r: (r["status"] != "confirmed", -r["score"], -(r["rewardRisk"] or 0)))
