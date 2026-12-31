@@ -1,0 +1,133 @@
+hold,set,stop,target,per,n,win,avg,vs
+1 day,9 rules,0.0,0,2018-21,80122,34.76,-0.57,-0.78
+1 day,9 rules,0.0,0,2022-26,149232,36.42,-0.51,-0.64
+1 day,9 rules,0.0,3,2018-21,80122,38.27,-0.53,-0.74
+1 day,9 rules,0.0,3,2022-26,149232,39.58,-0.48,-0.61
+1 day,9 rules,1.0,0,2018-21,80122,34.28,-0.63,-0.84
+1 day,9 rules,1.0,0,2022-26,149232,36.01,-0.53,-0.66
+1 day,9 rules,1.0,3,2018-21,80122,37.26,-0.62,-0.83
+1 day,9 rules,1.0,3,2022-26,149232,38.73,-0.53,-0.66
+1 day,strongest quarter,0.0,0,2018-21,20876,34.96,-0.62,-0.83
+1 day,strongest quarter,0.0,0,2022-26,38814,36.37,-0.59,-0.72
+1 day,strongest quarter,0.0,3,2018-21,20876,39.26,-0.58,-0.79
+1 day,strongest quarter,0.0,3,2022-26,38814,40.41,-0.55,-0.68
+1 day,strongest quarter,1.0,0,2018-21,20876,34.37,-0.7,-0.91
+1 day,strongest quarter,1.0,0,2022-26,38814,35.82,-0.61,-0.75
+1 day,strongest quarter,1.0,3,2018-21,20876,38.04,-0.71,-0.92
+1 day,strongest quarter,1.0,3,2022-26,38814,39.32,-0.62,-0.75
+1 day,"strongest quarter, short dip",0.0,0,2018-21,2711,39.8,-0.48,-0.58
+1 day,"strongest quarter, short dip",0.0,0,2022-26,5017,41.54,-0.4,-0.43
+1 day,"strongest quarter, short dip",0.0,3,2018-21,2711,43.67,-0.39,-0.48
+1 day,"strongest quarter, short dip",0.0,3,2022-26,5017,45.86,-0.31,-0.35
+1 day,"strongest quarter, short dip",1.0,0,2018-21,2711,38.88,-0.6,-0.69
+1 day,"strongest quarter, short dip",1.0,0,2022-26,5017,40.86,-0.44,-0.48
+1 day,"strongest quarter, short dip",1.0,3,2018-21,2711,42.31,-0.53,-0.63
+1 day,"strongest quarter, short dip",1.0,3,2022-26,5017,44.57,-0.41,-0.45
+1 week,9 rules,0.0,0,2018-21,30454,43.41,-0.04,-1.08
+1 week,9 rules,0.0,0,2022-26,55757,45.07,-0.1,-0.71
+1 week,9 rules,0.0,5,2018-21,35661,49.94,-0.26,-1.09
+1 week,9 rules,0.0,5,2022-26,65268,51.37,-0.2,-0.7
+1 week,9 rules,0.0,8,2018-21,32729,44.88,-0.18,-1.12
+1 week,9 rules,0.0,8,2022-26,59705,46.7,-0.14,-0.71
+1 week,9 rules,1.5,0,2018-21,32493,41.25,-0.3,-1.24
+1 week,9 rules,1.5,0,2022-26,59383,42.49,-0.27,-0.8
+1 week,9 rules,1.5,5,2018-21,38608,47.42,-0.51,-1.24
+1 week,9 rules,1.5,5,2022-26,70547,48.77,-0.37,-0.79
+1 week,9 rules,1.5,8,2018-21,35213,42.69,-0.44,-1.27
+1 week,9 rules,1.5,8,2022-26,64091,44.06,-0.32,-0.8
+1 week,9 rules,2.5,0,2018-21,30800,43.27,-0.2,-1.21
+1 week,9 rules,2.5,0,2022-26,56377,44.75,-0.21,-0.78
+1 week,9 rules,2.5,5,2018-21,36146,49.67,-0.42,-1.22
+1 week,9 rules,2.5,5,2022-26,66189,51.13,-0.29,-0.75
+1 week,9 rules,2.5,8,2018-21,33156,44.59,-0.35,-1.27
+1 week,9 rules,2.5,8,2022-26,60451,46.52,-0.24,-0.76
+1 week,strongest quarter,0.0,0,2018-21,8520,44.34,0.19,-0.84
+1 week,strongest quarter,0.0,0,2022-26,15557,44.87,-0.05,-0.65
+1 week,strongest quarter,0.0,5,2018-21,10081,52.06,-0.26,-1.06
+1 week,strongest quarter,0.0,5,2022-26,18541,53.0,-0.25,-0.71
+1 week,strongest quarter,0.0,8,2018-21,9224,46.65,-0.09,-1.0
+1 week,strongest quarter,0.0,8,2022-26,16863,47.22,-0.16,-0.69
+1 week,strongest quarter,1.5,0,2018-21,9102,41.47,-0.16,-1.09
+1 week,strongest quarter,1.5,0,2022-26,16626,42.13,-0.3,-0.8
+1 week,strongest quarter,1.5,5,2018-21,10939,49.01,-0.57,-1.27
+1 week,strongest quarter,1.5,5,2022-26,20130,49.9,-0.46,-0.84
+1 week,strongest quarter,1.5,8,2018-21,9971,43.72,-0.43,-1.23
+1 week,strongest quarter,1.5,8,2022-26,18188,44.18,-0.39,-0.85
+1 week,strongest quarter,2.5,0,2018-21,8639,44.22,-0.04,-1.04
+1 week,strongest quarter,2.5,0,2022-26,15756,44.42,-0.2,-0.75
+1 week,strongest quarter,2.5,5,2018-21,10249,51.77,-0.47,-1.24
+1 week,strongest quarter,2.5,5,2022-26,18843,52.67,-0.36,-0.79
+1 week,strongest quarter,2.5,8,2018-21,9371,46.23,-0.32,-1.2
+1 week,strongest quarter,2.5,8,2022-26,17095,46.96,-0.29,-0.79
+1 week,"strongest quarter, short dip",0.0,0,2018-21,2096,47.28,0.2,-0.51
+1 week,"strongest quarter, short dip",0.0,0,2022-26,3961,48.27,0.18,-0.36
+1 week,"strongest quarter, short dip",0.0,5,2018-21,2154,54.27,0.08,-0.43
+1 week,"strongest quarter, short dip",0.0,5,2022-26,4031,55.57,0.1,-0.3
+1 week,"strongest quarter, short dip",0.0,8,2018-21,2110,48.67,0.06,-0.57
+1 week,"strongest quarter, short dip",0.0,8,2022-26,3976,50.18,0.14,-0.33
+1 week,"strongest quarter, short dip",1.5,0,2018-21,2138,43.97,-0.3,-0.9
+1 week,"strongest quarter, short dip",1.5,0,2022-26,4019,45.11,-0.17,-0.56
+1 week,"strongest quarter, short dip",1.5,5,2018-21,2197,50.98,-0.39,-0.82
+1 week,"strongest quarter, short dip",1.5,5,2022-26,4090,52.3,-0.25,-0.52
+1 week,"strongest quarter, short dip",1.5,8,2018-21,2152,45.21,-0.47,-0.98
+1 week,"strongest quarter, short dip",1.5,8,2022-26,4034,47.05,-0.2,-0.54
+1 week,"strongest quarter, short dip",2.5,0,2018-21,2099,46.55,-0.12,-0.8
+1 week,"strongest quarter, short dip",2.5,0,2022-26,3965,47.87,0.03,-0.45
+1 week,"strongest quarter, short dip",2.5,5,2018-21,2158,53.52,-0.22,-0.72
+1 week,"strongest quarter, short dip",2.5,5,2022-26,4036,55.2,-0.05,-0.39
+1 week,"strongest quarter, short dip",2.5,8,2018-21,2113,47.94,-0.26,-0.86
+1 week,"strongest quarter, short dip",2.5,8,2022-26,3980,49.8,-0.01,-0.42
+2 weeks,9 rules,0.0,0,2018-21,18228,46.21,0.54,-1.45
+2 weeks,9 rules,0.0,0,2022-26,33107,46.92,0.42,-0.77
+2 weeks,9 rules,0.0,8,2018-21,21961,51.23,0.16,-1.46
+2 weeks,9 rules,0.0,8,2022-26,39608,52.02,0.17,-0.78
+2 weeks,9 rules,0.0,12,2018-21,20020,47.58,0.34,-1.45
+2 weeks,9 rules,0.0,12,2022-26,36039,48.41,0.32,-0.77
+2 weeks,9 rules,2.0,0,2018-21,19718,43.38,0.11,-1.64
+2 weeks,9 rules,2.0,0,2022-26,35702,43.83,0.03,-0.93
+2 weeks,9 rules,2.0,8,2018-21,24296,48.18,-0.27,-1.63
+2 weeks,9 rules,2.0,8,2022-26,43774,48.87,-0.17,-0.91
+2 weeks,9 rules,2.0,12,2018-21,21919,44.67,-0.09,-1.62
+2 weeks,9 rules,2.0,12,2022-26,39398,45.25,-0.06,-0.91
+2 weeks,9 rules,3.0,0,2018-21,18597,45.39,0.3,-1.63
+2 weeks,9 rules,3.0,0,2022-26,33709,46.2,0.17,-0.88
+2 weeks,9 rules,3.0,8,2018-21,22568,50.29,-0.14,-1.68
+2 weeks,9 rules,3.0,8,2022-26,40655,51.36,-0.07,-0.89
+2 weeks,9 rules,3.0,12,2018-21,20476,46.67,0.05,-1.67
+2 weeks,9 rules,3.0,12,2022-26,36873,47.8,0.06,-0.88
+2 weeks,strongest quarter,0.0,0,2018-21,5343,47.39,0.96,-0.97
+2 weeks,strongest quarter,0.0,0,2022-26,9685,47.5,0.59,-0.59
+2 weeks,strongest quarter,0.0,8,2018-21,6565,53.01,0.2,-1.34
+2 weeks,strongest quarter,0.0,8,2022-26,11854,53.84,0.21,-0.7
+2 weeks,strongest quarter,0.0,12,2018-21,5976,49.26,0.57,-1.15
+2 weeks,strongest quarter,0.0,12,2022-26,10730,49.4,0.38,-0.66
+2 weeks,strongest quarter,2.0,0,2018-21,5736,44.19,0.42,-1.33
+2 weeks,strongest quarter,2.0,0,2022-26,10474,43.97,0.11,-0.81
+2 weeks,strongest quarter,2.0,8,2018-21,7277,49.33,-0.33,-1.61
+2 weeks,strongest quarter,2.0,8,2022-26,13201,50.05,-0.22,-0.89
+2 weeks,strongest quarter,2.0,12,2018-21,6537,45.62,-0.0,-1.49
+2 weeks,strongest quarter,2.0,12,2022-26,11809,45.67,-0.06,-0.83
+2 weeks,strongest quarter,3.0,0,2018-21,5451,46.67,0.64,-1.25
+2 weeks,strongest quarter,3.0,0,2022-26,9891,46.51,0.26,-0.76
+2 weeks,strongest quarter,3.0,8,2018-21,6768,52.07,-0.18,-1.62
+2 weeks,strongest quarter,3.0,8,2022-26,12233,52.86,-0.09,-0.86
+2 weeks,strongest quarter,3.0,12,2018-21,6129,48.28,0.22,-1.42
+2 weeks,strongest quarter,3.0,12,2022-26,11032,48.48,0.07,-0.8
+2 weeks,"strongest quarter, short dip",0.0,0,2018-21,1835,49.7,1.12,-0.56
+2 weeks,"strongest quarter, short dip",0.0,0,2022-26,3398,51.62,1.37,-0.03
+2 weeks,"strongest quarter, short dip",0.0,8,2018-21,1909,54.16,0.36,-0.79
+2 weeks,"strongest quarter, short dip",0.0,8,2022-26,3564,56.54,0.75,-0.27
+2 weeks,"strongest quarter, short dip",0.0,12,2018-21,1868,50.54,0.57,-0.82
+2 weeks,"strongest quarter, short dip",0.0,12,2022-26,3458,52.78,0.99,-0.19
+2 weeks,"strongest quarter, short dip",2.0,0,2018-21,1865,46.6,0.62,-0.91
+2 weeks,"strongest quarter, short dip",2.0,0,2022-26,3434,47.47,0.64,-0.32
+2 weeks,"strongest quarter, short dip",2.0,8,2018-21,1940,50.82,-0.11,-1.11
+2 weeks,"strongest quarter, short dip",2.0,8,2022-26,3602,52.75,0.15,-0.5
+2 weeks,"strongest quarter, short dip",2.0,12,2018-21,1897,47.39,0.1,-1.16
+2 weeks,"strongest quarter, short dip",2.0,12,2022-26,3495,48.76,0.31,-0.46
+2 weeks,"strongest quarter, short dip",3.0,0,2018-21,1841,49.0,0.88,-0.8
+2 weeks,"strongest quarter, short dip",3.0,0,2022-26,3402,50.59,0.91,-0.25
+2 weeks,"strongest quarter, short dip",3.0,8,2018-21,1914,53.29,0.1,-1.06
+2 weeks,"strongest quarter, short dip",3.0,8,2022-26,3569,55.7,0.36,-0.45
+2 weeks,"strongest quarter, short dip",3.0,12,2018-21,1873,49.81,0.33,-1.07
+2 weeks,"strongest quarter, short dip",3.0,12,2022-26,3462,51.79,0.55,-0.4
