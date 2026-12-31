@@ -51,7 +51,7 @@ def select(all_flags):
 
 def plan(b, i):
     """Levels from day i's close, for display. The real ones are set from the next open."""
-    room = STOP_ATR * b.atr[i]
+    room = STOP_ATR * b.prepare().atr[i]
     c = float(b.c[i])
     if room / c > MAX_RISK:
         return None
