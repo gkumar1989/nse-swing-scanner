@@ -14,11 +14,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: python -u bt2.py 2>&1 | tee bt2.log
+      - run: python -u bt3.py 2>&1 | tee bt3.log
       - name: Save
         if: always()
         run: |
-          mkdir -p backtest2 && cp bt2.log backtest2/log.txt
+          mkdir -p backtest3 && cp bt3.log backtest3/log.txt
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f backtest2 && git commit -m "Research results" && git push
+          git add -f backtest3 && git commit -m "Research results" && git push
