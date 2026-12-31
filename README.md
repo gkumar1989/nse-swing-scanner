@@ -42,3 +42,7 @@ Trades you add in "My trades" stay in your own browser and are never uploaded.
 Prices and market caps come from Yahoo Finance through the unofficial yfinance library.
 They can be late, missing or wrong, so confirm on NSE or your broker before trading.
 This is a calculation tool, not investment advice.
+
+## Swing Picks app (`/picks/`)
+
+A separate app with three tabs: Daily, 1 week and 2 weeks. It shows only shares that pass rules 1 to 9, rank in the top quarter by past-year rise, and have just dipped (2-day RSI below 15). Buy at the next open. The stop loss trails 4 ATR (2 weeks) or 3.5 ATR (1 week) below the highest close and never moves down. There is no fixed target: the plan sells at the close of day 10 or day 5. Daily trading is not offered because every daily version tested lost money after costs. Code: `picks.py`, page: `picks/index.html`.

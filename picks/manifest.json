@@ -1,0 +1,4 @@
+{"name": "Swing Picks", "short_name": "Swing Picks", "start_url": "./", "scope": "./",
+ "display": "standalone", "background_color": "#f3f5f9", "theme_color": "#1c3d7a",
+ "icons": [{"src": "icon-picks-192.png", "sizes": "192x192", "type": "image/png"},
+           {"src": "icon-picks-512.png", "sizes": "512x512", "type": "image/png"}]}

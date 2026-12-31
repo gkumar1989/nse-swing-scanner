@@ -49,6 +49,8 @@ for old, new in (('<html lang="en">', '<html lang="en" data-only="tested">'), ("
 (swing / "index.html").write_text(page)
 for name in ("manifest.json", "icon-swing-192.png", "icon-swing-512.png"):
     shutil.copy(here / "swing" / name, swing / name)
+# The separate Swing Picks app (1 day, 1 week, 2 weeks), with its own page.
+shutil.copytree(here / "picks", site / "picks", dirs_exist_ok=True)
 data = json.loads(scanner.OUT.read_text()) if scanner.OUT.exists() else {}
 (site / "data").write_text(json.dumps({**data, "live": live, "status": {"scanning": False, "error": error}}))
 if error:

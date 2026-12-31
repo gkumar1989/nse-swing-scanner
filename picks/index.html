@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swing Picks</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-picks-192.png">
+<meta name="theme-color" content="#1c3d7a">
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#141b2d;--mute:#5a6478;--line:#dde2ec;--brand:#1c3d7a;--brand2:#e8eefa;--on:#fff;--up:#0a7a4b;--down:#c22d2d;--warn:#fff4db;--warnink:#6a4a00}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#e8ecf5;--mute:#9aa4ba;--line:#2a3348;--brand:#8fb0ff;--brand2:#1e2a45;--on:#0f1420;--up:#5bd39a;--down:#ff8a8a;--warn:#3b3014;--warnink:#f3d78f}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding-bottom:76px}
+header{background:var(--brand);color:var(--on);padding:18px 16px 14px}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;font-size:14px;opacity:.85}
+main{max-width:900px;margin:auto;padding:14px 16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--brand2);padding:5px;border-radius:12px;margin-bottom:12px}
+.seg button{border:0;background:none;font-weight:600;color:var(--mute)}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.plan h2{margin:0 0 6px;font-size:17px}.plan p{margin:6px 0;font-size:15px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.nums div{background:var(--brand2);border-radius:10px;padding:8px 10px}.nums b{display:block;font-size:18px}.nums span{font-size:12px;color:var(--mute)}
+.notice{background:var(--warn);color:var(--warnink);padding:10px 14px;border-radius:10px;margin:0 0 12px;font-size:15px}
+details.set{margin-bottom:12px}details.set summary{cursor:pointer;font-weight:600;min-height:36px;color:var(--brand)}
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+label{font-size:13px;color:var(--mute);display:block}
+input,select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;margin-top:3px;font-size:16px;color:var(--ink)}
+.count{font-size:14px;color:var(--mute);margin:4px 0 10px}
+.pick{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;gap:10px}.top>div{min-width:0}.top h3{margin:0;font-size:18px}
+.nm{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.px{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.px b{font-size:18px}
+.up{color:var(--up)}.down{color:var(--down)}.mute{color:var(--mute)}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}.lv div{border-top:3px solid var(--line);padding-top:5px}.lv div.e{border-color:var(--brand)}.lv div.s{border-color:var(--down)}.lv div.t{border-color:var(--up)}
+.lv span{display:block;font-size:12px;color:var(--mute)}.lv b{font-variant-numeric:tabular-nums}
+.meta{font-size:13px;color:var(--mute);margin:6px 0 0}
+.acts{display:flex;gap:8px;margin-top:10px}.acts>*{flex:1}.primary{background:var(--brand);color:var(--on);border-color:var(--brand);font-weight:600}
+a.btn{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none}
+svg.sp{width:100%;height:40px;display:block;margin-top:8px}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom button{border:0;border-radius:0;background:none;min-height:60px;font-size:13px;color:var(--mute)}nav.bottom button[aria-current=true]{color:var(--brand);font-weight:700}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(92vw,420px);padding:18px}dialog::backdrop{background:#0008}dialog label{margin-top:10px}
+h2.sec{font-size:17px;margin:18px 0 8px}
+@media(min-width:700px){.list{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}}
+</style>
+</head>
+<body>
+<header><h1>Swing Picks</h1><p id="stamp">Loading…</p></header>
+<main>
+  <div class="seg" role="group" aria-label="Holding time">
+    <button data-plan="1d">Daily</button><button data-plan="1w">1 week</button><button data-plan="2w">2 weeks</button>
+  </div>
+  <p class="notice" id="note" hidden></p>
+
+  <section id="v-today">
+    <div class="plan" id="planBox"></div>
+    <details class="set"><summary>Settings</summary><div class="form">
+      <label>Capital (₹)<input id="capital" type="number" min="0" inputmode="numeric"></label>
+      <label>Risk per trade (%)<input id="risk" type="number" min="0" max="100" step="0.25" inputmode="decimal"></label>
+      <label>Fundamentals<select id="fmin"><option value="0">Not needed</option><option value="60">60% or more</option><option value="70">70% or more</option><option value="80">80% or more</option></select></label>
+    </div></details>
+    <p class="count" id="count"></p>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section id="v-mine" hidden>
+    <p class="mute">Your trades are saved only on this phone. Each day the stop loss moves up as the closing price rises, and never moves down.</p>
+    <div class="list" id="mine"></div>
+  </section>
+
+  <section id="v-results" hidden><div id="results"></div></section>
+
+  <section id="v-how" hidden><div class="plan" id="how"></div></section>
+</main>
+
+<nav class="bottom" aria-label="Sections">
+  <button data-view="today" aria-current="true">Today</button><button data-view="mine">My trades</button><button data-view="results">Results</button><button data-view="how">How it works</button>
+</nav>
+
+<dialog id="dlg"><form method="dialog">
+  <h2 id="dTitle" style="margin:0"></h2><p class="mute" id="dNote" style="margin:6px 0 0"></p>
+  <label>Buy price (₹)<input name="buy" type="number" step="0.01" min="0.01" required></label>
+  <label>Quantity<input name="qty" type="number" step="1" min="1" required></label>
+  <label>Buy date<input name="date" type="date" required></label>
+  <div class="acts"><button type="button" id="cancel">Cancel</button><button class="primary" value="save">Save trade</button></div>
+</form></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const n=(v,d=2)=>Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const sign=(v,d=1)=>(v>0?"+":v<0?"−":"")+n(Math.abs(v),d);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const dt=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const addDays=(d,k)=>{const x=new Date(d+"T00:00");while(k>0){x.setDate(x.getDate()+1);if(x.getDay()%6)k--}return iso(x)};
+let data={},plan=load("p-plan","2w"),view="today",mine=load("p-trades",[]),editing=null;
+const set=load("p-set",{capital:100000,risk:1,fmin:"0"});$("capital").value=set.capital;$("risk").value=set.risk;$("fmin").value=set.fmin;
+const R=s=>(data.results||[]).find(r=>r.symbol===s);
+const price=s=>{const l=data.live&&data.live.date>data.date?data.live.prices[s]:null;return l?l[0]:data.prices?.[s]};
+
+function spark(a){const lo=Math.min(...a),sp=Math.max(...a)-lo||1;return `<svg class="sp" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--brand)" stroke-width="2" vector-effect="non-scaling-stroke" points="${a.map((v,i)=>`${i/(a.length-1)*300},${38-(v-lo)/sp*36}`).join(" ")}"/></svg>`}
+function flags(r){const c=r?.company,o=[];if(!c)return o;if(c.results?.soon)o.push("results may come soon");if(c.low)o.push(`low promoter holding (${n(c.holding,1)}%)`);if(c.news?.some(x=>x.risk))o.push("news to read");return o}
+
+function drawPlan(){
+  const P=data.picks?.[plan];for(const b of document.querySelectorAll("[data-plan]"))b.setAttribute("aria-pressed",b.dataset.plan===plan);
+  if(!P){$("planBox").innerHTML="<p>Results appear after the next scan.</p>";return}
+  const T=P.test;
+  if(!P.ok){$("planBox").innerHTML=`<h2>No daily trades</h2><p>Every daily version tested lost money: ${sign(T.range[0])}% to ${sign(T.range[1])}% a trade after costs, over 9 years. Buying at the open and selling the same day or the next also needs prices during the day, which this app does not have.</p><p>Use the <b>2 weeks</b> plan instead.</p>`;return}
+  $("planBox").innerHTML=`<h2>${P.name}: buy after a short dip in a strong share</h2>
+   <p>The share passes scan rules 1 to 9, is in the top quarter by rise over the past year, and has just fallen for a day or two. Buy at the next open, then hold up to ${P.hold} trading days.</p>
+   <div class="nums"><div><b>${n(T.up,0)}%</b><span>of trades ended up</span></div><div><b class="${T.avg<0?"down":"up"}">${sign(T.avg,2)}%</b><span>average a trade, after costs</span></div><div><b>${n(T.trades,0)}</b><span>trades tested, 2018 to 2026</span></div></div>
+   ${plan==="1w"?`<p class="notice" style="margin-top:10px">Weak: about ${sign(T.avg,2)}% a trade, which costs or one bad trade can wipe out. The 2 weeks plan did much better.</p>`:`<p class="mute" style="margin-top:10px">Average win ${sign(T.win)}%, average loss ${sign(T.loss)}%. Lost money in ${T.lossYears}.</p>`}`;
+}
+
+function drawToday(){
+  const P=data.picks?.[plan];$("list").innerHTML="";$("count").textContent="";if(!P||!P.ok)return;
+  const fm=+$("fmin").value,cap=+$("capital").value||0,risk=cap*(+$("risk").value||0)/100;
+  const rows=P.today.filter(x=>!fm||(R(x.symbol)?.funda?.score??0)>=fm),sell=addDays(addDays(data.date,1),P.hold-1);
+  $("count").textContent=`${P.today.length} ${P.today.length===1?"share is":"shares are"} eligible after the close of ${dt(data.date)}${fm?`, ${rows.length} with fundamentals of ${fm}% or more`:""}.`;
+  $("list").innerHTML=rows.map(x=>{const r=R(x.symbol),f=r?.funda?.score,qty=Math.floor(Math.min(risk/x.room,cap/x.entry)),fl=flags(r);return `<article class="pick">
+   <div class="top"><div><h3>${esc(x.symbol)}</h3><div class="nm">${esc(x.name)}</div></div><div class="px"><b>₹${n(x.close)}</b><div class="${(x.change??0)<0?"down":"up"}">${x.change==null?"":sign(x.change,2)+"%"}</div></div></div>
+   ${spark(x.spark)}
+   <div class="lv"><div class="e"><span>Buy at next open</span><b>about ₹${n(x.entry)}</b></div><div class="s"><span>Starting stop loss</span><b>₹${n(x.stop)}</b></div><div class="t"><span>Sell by</span><b>${dt(sell)}</b></div></div>
+   <p class="meta">Trailing stop: ₹${n(x.room)} below the highest close after you buy. No fixed target: in testing, a target lowered profits, so the plan sells on ${dt(sell)} unless the stop is hit first. Quantity for your risk: <b>${n(qty,0)}</b>.</p>
+   <p class="meta">Fundamentals: ${f==null?"not checked":f+"%"}${fl.length?`. <b class="down">Check first:</b> ${fl.join(", ")}`:""}. Pledged shares not checked.</p>
+   <div class="acts"><a class="btn" href="https://www.tradingview.com/chart/?symbol=NSE:${encodeURIComponent(x.symbol.replace(/[-&]/g,"_"))}" target="_blank" rel="noopener">Chart</a><button class="primary" data-add="${esc(x.symbol)}">Track this trade</button></div></article>`}).join("")||`<div class="empty">${P.today.length?"No eligible share meets your fundamentals setting. Choose a lower one in Settings.":"No share is eligible today. Dips in strong shares do not happen every day."}</div>`;
+}
+
+function trail(t){
+  const c=price(t.symbol),top=Math.max(t.top||t.buy,data.prices?.[t.symbol]??0);
+  // The app follows every pick from its next open; when this is the same trade, use its stop, which counts every close even on days the app was not opened.
+  const f=(data.picks?.[t.plan]?.open||[]).find(p=>p.symbol===t.symbol&&p.entered===t.date&&p.stopNow!=null);
+  const stop=Math.max(t.buy-t.room,top-t.room,f?f.stopNow:0);
+  return{c,top,stop,pl:c==null?null:(c-t.buy)*t.qty,hit:c!=null&&c<=stop,late:data.date>=t.sellBy}
+}
+function drawMine(){
+  let changed=false;for(const t of mine){const tp=data.prices?.[t.symbol];if(tp!=null&&data.date>=t.date&&tp>(t.top||0)){t.top=Math.max(t.top||t.buy,tp);changed=true}}if(changed)save("p-trades",mine);
+  $("mine").innerHTML=mine.map((t,i)=>{const x=trail(t);return `<article class="pick"><div class="top"><div><h3>${esc(t.symbol)}</h3><div class="nm">${esc(data.picks?.[t.plan]?.name||"")}, bought ${dt(t.date)}</div></div><div class="px"><b>${x.c==null?"–":"₹"+n(x.c)}</b>${x.pl==null?"":`<div class="${x.pl<0?"down":"up"}">${x.pl<0?"−":"+"}₹${n(Math.abs(x.pl),0)}</div>`}</div></div>
+   <div class="lv"><div class="e"><span>Bought at</span><b>₹${n(t.buy)}</b></div><div class="s"><span>Today's stop loss</span><b>₹${n(x.stop)}</b></div><div class="t"><span>Sell by</span><b>${dt(t.sellBy)}</b></div></div>
+   ${x.hit?`<p class="notice">The price is at or below the stop loss. The plan says sell.</p>`:x.late?`<p class="notice">The holding time is over. The plan says sell at the close.</p>`:`<p class="meta">Highest close since buying: ₹${n(x.top)}. The stop loss is ₹${n(t.room)} below it.</p>`}
+   <div class="acts"><button data-edit="${i}">Edit</button><button data-del="${i}">Remove</button></div></article>`}).join("")||`<div class="empty">No trades yet. Choose “Track this trade” on a share in Today.</div>`;
+}
+
+function drawResults(){
+  const P=data.picks?.[plan];if(!P){$("results").innerHTML="";return}
+  if(!P.ok){$("results").innerHTML=`<div class="empty">No daily plan, so there are no daily results.</div>`;return}
+  const box=(s,lab)=>`<div class="plan"><h2>${lab}</h2>${s.done?`<p><b>${s.up} of ${s.done}</b> finished trades ended up. Average <b class="${s.avgPct<0?"down":"up"}">${sign(s.avgPct)}%</b> a trade, before costs.</p>`:"<p>No finished trades yet.</p>"}${s.done&&s.done<30?`<p class="mute">Too few to judge.</p>`:""}<p class="mute">${s.open} open.</p></div>`;
+  const L={target:"Target",stop:"Stop loss",time:"Time ended",open:"Open",waiting:"Waiting for the open"};
+  const card=p=>`<article class="pick"><div class="top"><div><h3>${esc(p.symbol)}</h3><div class="nm">Picked ${dt(p.date)}${p.entered?`, bought ${dt(p.entered)} at ₹${n(p.fill)}`:""}</div></div><div class="px"><b class="${p.status==="stop"?"down":""}">${L[p.status]}</b>${p.pct==null?"":`<div class="${p.pct<0?"down":"up"}">${sign(p.pct)}%</div>`}</div></div>${p.status==="open"?`<p class="meta">Today's stop loss ₹${n(p.stopNow)}, ${p.daysLeft} trading ${p.daysLeft===1?"day":"days"} left.</p>`:p.exitDate?`<p class="meta">Closed ${dt(p.exitDate)} at ₹${n(p.exit)}.</p>`:""}</article>`;
+  const live=P.open.filter(p=>p.live),done=P.closed.filter(p=>p.live);
+  $("results").innerHTML=`<p class="mute">Every eligible share is followed as if bought at the next open, with the same trailing stop.</p>${box(P.stats.live,`Since ${dt(P.liveFrom)}`)}${box(P.stats.replay,"The 60 trading days before that")}
+   <h2 class="sec">Open now</h2><div class="list">${P.open.slice(0,30).map(card).join("")||`<div class="empty">None open.</div>`}</div>
+   <h2 class="sec">Recently closed</h2><div class="list">${P.closed.slice(0,30).map(card).join("")||`<div class="empty">None closed yet.</div>`}</div>`;
+}
+
+function drawHow(){
+  const T2=data.picks?.["2w"]?.test;
+  $("how").innerHTML=`<h2>How it works</h2>
+   <p><b>Which shares:</b> those that pass scan rules 1 to 9 (size, trading value, trend and place in the 52-week range), rank in the top quarter by rise over the past year (skipping the last month), and have just dipped. A dip means the 2-day RSI is below 15.</p>
+   <p><b>Entry:</b> buy at the next day's open. The app shows the close as a guide.</p>
+   <p><b>Stop loss:</b> starts 4 ATR below your buy price for 2 weeks, or 3.5 ATR for 1 week. ATR is the average daily price movement over 14 days. Each day the stop rises to the same distance below the highest close since buying. It never moves down.</p>
+   <p><b>Target:</b> none. Fixed targets of 12% lowered profits in testing, so the plan sells at the close of the last day, unless the stop is hit first.</p>
+   <p><b>Why these rules:</b> they did best among about 80 versions tested on 9 years of NSE prices. They were chosen on 2018 to 2021 and checked on 2022 to 2026.${T2?` For 2 weeks, the trailing stop cost about ${n(T2.noStop-T2.avg,1)}% a trade compared with no stop, in exchange for protection against a sharp fall.`:""}</p>
+   <p><b>Daily trades</b> are not offered, because every version lost money after costs.</p>
+   <p class="mute">Results include 0.3% costs a trade. Companies that failed or were delisted are missing from the test, which flatters it. Prices come from Yahoo Finance and can be late. These are calculations, not advice.</p>`;
+}
+
+function draw(){drawPlan();drawToday();drawMine();drawResults();drawHow()}
+function show(v){view=v;for(const b of document.querySelectorAll("[data-view]"))b.setAttribute("aria-current",b.dataset.view===v);for(const s of["today","mine","results","how"])$("v-"+s).hidden=s!==v;$("note").hidden=!$("note").textContent||v==="how"}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.plan){plan=d.plan;save("p-plan",plan);draw()}
+  if(d.view)show(d.view);
+  if(d.add){const x=data.picks[plan].today.find(y=>y.symbol===d.add);openDlg({symbol:x.symbol,plan,buy:x.entry,room:x.room,date:addDays(data.date,1),qty:Math.max(1,Math.floor(Math.min(((+$("capital").value||0)*(+$("risk").value||0)/100)/x.room,(+$("capital").value||0)/x.entry)))})}
+  if(d.edit!=null){editing=+d.edit;openDlg(mine[editing],true)}
+  if(d.del!=null){mine.splice(+d.del,1);save("p-trades",mine);drawMine()}});
+function openDlg(t,edit){if(!edit)editing=null;$("dTitle").textContent=t.symbol;const fl=flags(R(t.symbol));$("dNote").textContent=(fl.length?`Check first: ${fl.join(", ")}. `:"")+"Enter your real buy price and date.";const f=$("dlg").querySelector("form");f.elements.buy.value=t.buy;f.elements.qty.value=t.qty;f.elements.date.value=t.date;$("dlg").pending=t;$("dlg").returnValue="";$("dlg").showModal()}
+$("cancel").onclick=()=>$("dlg").close("");
+$("dlg").onclose=()=>{if($("dlg").returnValue!=="save")return;const f=$("dlg").querySelector("form").elements,t={...$("dlg").pending};
+  t.buy=+f.buy.value;t.qty=+f.qty.value;t.date=f.date.value;t.top=Math.max(t.top||0,t.buy);t.sellBy=addDays(t.date,(data.picks?.[t.plan]?.hold||10)-1);
+  if(editing==null)mine.unshift(t);else mine[editing]=t;save("p-trades",mine);drawMine();show("mine")};
+for(const i of["capital","risk","fmin"])$(i).oninput=()=>{save("p-set",{capital:+$("capital").value,risk:+$("risk").value,fmin:$("fmin").value});drawToday()};
+async function refresh(){
+  let msg="";
+  try{const r=await fetch("../data",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json(),changed=d.scannedAt!==data.scannedAt||d.live?.at!==data.live?.at;data=d;
+    const long=x=>new Date(x+"T00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+    $("stamp").textContent=d.date?(d.live&&d.live.date>d.date?`Picks from the close of ${long(d.date)}. Prices as of ${d.live.at.slice(11,16)} India time.`:`Picks and prices from the close of ${long(d.date)}.`):"No results yet";
+    if(d.status?.scanning)msg="Scanning the market now. New picks will appear here.";else if(d.status?.error)msg="The last scan failed and will be retried. Showing the previous results.";
+    if(changed)draw();
+  }catch{msg="Can't reach the app right now. Trying again shortly."}
+  $("note").textContent=msg;$("note").hidden=!msg;setTimeout(refresh,60000);
+}
+show("today");refresh();
+}
+</script>
+</body>
+</html>

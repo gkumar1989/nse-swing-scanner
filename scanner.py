@@ -11,12 +11,13 @@ import pandas as pd
 import company as company_checks
 import fundamentals
 import ta
+import picks
 import tested
 import tracker
 
 IST = timezone(timedelta(hours=5, minutes=30))
 OUT = Path(__file__).parent / "data" / "data.json"
-FORMAT = 10
+FORMAT = 11
 CHART_DAYS = 160
 CRORE = 1e7
 
@@ -236,6 +237,8 @@ def run():
     chosen = tested.select(tflags)
     today = chosen.get(str(day), {})
     trec = tested.update(OUT.with_name("tested.json"), bars, chosen, calendar)
+    dips = picks.select(tflags, bars)
+    prec = picks.update(OUT.with_name("picks.json"), bars, dips, calendar)
     for r in results:
         if r["symbol"] in today:
             r["tested"] = round(today[r["symbol"]], 3)
@@ -276,7 +279,7 @@ def run():
     # Of the stocks that missed one rule, keep only those with a setup, so the page stays light.
     passed_all = [r for r in results if not r["failed"]]
     results = passed_all + [r for r in results if r["failed"] and "tested" in r] + [r for r in results if r["failed"] and "tested" not in r and r["plans"]][:60]
-    data = {"format": FORMAT, "track": tracker.report(record), "tested": tested.report(trec), "date": str(day), "scannedAt": datetime.now(IST).isoformat(timespec="minutes"),
+    data = {"format": FORMAT, "track": tracker.report(record), "tested": tested.report(trec), "picks": picks.report(prec, dips.get(str(day), {}), bars, results), "date": str(day), "scannedAt": datetime.now(IST).isoformat(timespec="minutes"),
             "checked": checked, "results": results, "prices": prices}
     tmp = OUT.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, allow_nan=False))
