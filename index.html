@@ -10,7 +10,7 @@
 <style>
 :root{--bg:#f3f5f4;--card:#fff;--ink:#17211d;--mute:#5d6b65;--line:#dbe2de;--accent:#0b6b50;--on:#fff;--up:#0a7a45;--down:#bb2f2f;--warn:#fff3d6;--warnink:#6b4a00;--swing:#2458c7;--short:#b95a00;--pat:#c2188b;--ma1:#8a4fc4;--ma2:#7d8a84}
 @media(prefers-color-scheme:dark){:root{--bg:#111714;--card:#1a221e;--ink:#e9efec;--mute:#9daca5;--line:#2d3833;--accent:#5fd0a8;--on:#0d1a15;--up:#59cf93;--down:#ff8b85;--warn:#3a2f12;--warnink:#f5d88d;--swing:#86aeff;--short:#ffae5c;--pat:#ff7ccb;--ma1:#cda2f5;--ma2:#8b9992}}
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 main,.top{max-width:1180px;margin:auto;padding:16px}
 h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}p{margin:6px 0}
@@ -62,8 +62,9 @@ ol li{margin:8px 0}
   <div id="notice" class="notice" hidden></div>
   <section id="scan">
     <div class="controls">
-      <label>Trade type<select id="type"><option value="swing">Swing</option><option value="short">Short term</option></select></label>
-      <label>Show<select id="show"><option value="80">80% or more on both</option><option value="90">90% or more on both</option><option value="98">98% or more on both</option><option value="setup">Entry ready now</option><option value="0">All 10 rules</option><option value="1">Missed one rule, with a setup</option></select></label>
+      <label>Trade type<select id="type"><option value="tested">Tested swing</option><option value="swing">Swing</option><option value="short">Short term</option></select></label>
+      <label id="fminBox">Fundamentals<select id="fmin"><option value="80">80% or more</option><option value="70">70% or more</option><option value="60">60% or more</option><option value="0">Not needed</option></select></label>
+      <label id="showBox">Show<select id="show"><option value="80">80% or more on both</option><option value="90">90% or more on both</option><option value="98">98% or more on both</option><option value="setup">Entry ready now</option><option value="0">All 10 rules</option><option value="1">Missed one rule, with a setup</option></select></label>
       <label>Sort by<select id="sort"><option value="score">Best scores</option><option value="six">Most of 6 signals</option><option value="vol">Volume rise</option><option value="near">Nearest to high</option><option value="risk">Smallest risk</option><option value="cap">Market cap</option></select></label>
       <label>Capital (₹)<input id="capital" type="number" min="0" inputmode="numeric"></label>
       <label>Risk per trade (%)<input id="risk" type="number" min="0" max="100" step="0.25" inputmode="decimal"></label>
@@ -77,6 +78,7 @@ ol li{margin:8px 0}
       <label>Picks<select id="src"><option value="strict">Screened at 98%</option><option value="live">All new setups</option><option value="replay">Past replay</option></select></label>
       <label>Show<select id="stat"><option value="">All results</option><option value="target">Target reached</option><option value="stop">Stop loss hit</option><option value="time">Time ended</option><option value="open">Open</option><option value="waiting">Waiting for entry</option><option value="expired">Not entered</option></select></label>
     </div>
+    <div id="testedRes"></div>
     <p class="mute" id="srcNote"></p>
     <h2>Latest trading day</h2><div id="today"></div><div class="grid" id="stats"></div>
     <h2 style="margin-top:22px">Which patterns worked</h2><div id="byPattern"></div>
@@ -88,6 +90,10 @@ ol li{margin:8px 0}
     <h2>Scan rules</h2><ol id="ruleList"></ol>
     <h2>How the trade plan is worked out</h2>
     <div id="logic"></div>
+    <h2>Tested swing</h2>
+    <p>The technical version that did best when 54 versions were tested on 9 years of NSE prices. It was chosen on 2018 to 2021 and then checked on 2022 to 2026.</p>
+    <p><b>Shares:</b> pass scan rules 1 to 9 (the volume rule is not needed), and their rise over the past year, skipping the last month, is in the top quarter of the shares that pass. <b>Buy</b> at the next open. <b>Stop loss</b> 3 ATR below the buy price. <b>Target</b> 20% above it. <b>Sell</b> after 60 trading days if neither is reached.</p>
+    <p><b>Fundamentals</b> can be added as a second filter. They did not improve results in testing, so treat them as a quality check, not a promise.</p>
     <h2>Chart patterns</h2>
     <p><b>Swing:</b> cup and handle, volatility contraction, ascending triangle, double bottom, flat base, and retests of a fair value gap or order block.</p>
     <p><b>Short term:</b> bull flag, liquidity sweep, and retests of a fair value gap, an order block or the 20 EMA. A retest must end with a hammer, a bullish engulfing candle or a strong close.</p>
@@ -113,7 +119,7 @@ ol li{margin:8px 0}
   </section>
 </main>
 <dialog id="graph"><div class="row"><div><h2 id="gTitle"></h2><div class="mute" id="gRead"></div></div><button id="gClose">Close</button></div>
-  <div class="seg"><button data-type="swing">Swing</button><button data-type="short">Short term</button></div>
+  <div class="seg"><button data-type="tested">Tested</button><button data-type="swing">Swing</button><button data-type="short">Short term</button></div>
   <div id="plot"></div>
   <div class="legend"><span><i style="background:var(--pat)"></i>Chart pattern</span><span><i style="background:var(--short)"></i>20 EMA</span><span><i style="background:var(--swing)"></i>50 EMA</span><span><i style="background:var(--ma1)"></i>150 SMA</span><span><i style="background:var(--ma2)"></i>200 SMA</span><span><i style="background:var(--down)"></i>VWAP</span><span><i style="background:var(--mute)"></i>Bollinger Bands</span><span>Shaded boxes: FVG, order block (OB), breakaway gap (BAG)</span><span>Dotted: support or resistance</span></div>
   <dl class="plan" id="gPlan"></dl><div class="why" id="gWhy"></div>
@@ -134,7 +140,7 @@ const n=(v,d=2)=>Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maxim
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 let picked=false,data={},trades=load("trades",[]),editing=null;
-const set=load("settings",{capital:100000,risk:1});$("type").value=set.type||"swing";$("capital").value=set.capital;$("risk").value=set.risk;
+const set=load("settings",{capital:100000,risk:1});$("type").value=set.type||"tested";$("fmin").value=set.fmin??"80";$("capital").value=set.capital;$("risk").value=set.risk;
 $("ruleList").innerHTML=RULES.map(r=>`<li>${r}</li>`).join("");
 
 const live=s=>data.live&&data.live.date>data.date?data.live.prices[s]:null;
@@ -157,7 +163,7 @@ function priceBox(r){
 function plan(r){
   const x=r.plans[$("type").value];if(!x)return null;
   const{entry,stop,target}=x,per=entry-stop,cap=+$("capital").value||0,risk=cap*(+$("risk").value||0)/100;
-  return{entry,stop,target,pct:per/entry*100,rr:(target-entry)/per,qty:Math.floor(Math.min(risk/per,cap/entry))};
+  return{open:x.open,entry,stop,target,pct:per/entry*100,rr:(target-entry)/per,qty:Math.floor(Math.min(risk/per,cap/entry))};
 }
 const passed=c=>c.filter(x=>x[0]).length;
 const tech=r=>r.tech?passed(r.tech.checks)/r.tech.checks.length*100:0;
@@ -166,7 +172,7 @@ const six=r=>r.tech?.six?r.tech.six.filter(x=>x[1]).length:0;
 const sixList=r=>r.tech?.six?`<p><b>Six signals: ${six(r)} of 6 positive</b></p><ul>${r.tech.six.map(x=>`<li><b class="${x[1]?"up":"down"}">${x[1]?"Yes":"No"}</b> <b>${x[0]}:</b> ${esc(x[2])}</li>`).join("")}</ul>`:"";
 const watch=r=>r.tech?`<dl class="plan">${item("Resistance","₹"+n(r.tech.above[0]))}${r.tech.below?item("Support","₹"+n(r.tech.below[0])):""}</dl><p class="mute">Resistance is ${esc(r.tech.above[1])}${r.tech.below?`. Support is ${esc(r.tech.below[1])}`:""}. These are levels to watch, not an entry and stop loss.</p>`:"";
 const both=r=>Math.min(tech(r),r.funda?.score??0);
-const planItems=p=>item("Entry above","₹"+n(p.entry))+item("Stop loss","₹"+n(p.stop))+item("Target","₹"+n(p.target))+item("Risk",n(p.pct,1)+"%")+item("Gain : risk",n(p.rr,1)+" : 1")+item("Quantity",n(p.qty,0));
+const planItems=p=>item(p.open?"Buy at next open, about":"Entry above","₹"+n(p.entry))+item("Stop loss","₹"+n(p.stop))+item("Target","₹"+n(p.target))+item("Risk",n(p.pct,1)+"%")+item("Gain : risk",n(p.rr,1)+" : 1")+item("Quantity",n(p.qty,0));
 const fund=r=>r.funda?`<p><b>Fundamentals: ${r.funda.score}%</b>${r.funda.sector?` (${esc(r.funda.sector)})`:""}</p><ul>${r.funda.checks.map(c=>`<li><b class="${c[0]===true?"up":c[0]===false?"down":"mute"}">${c[0]===true?"Yes":c[0]===false?"No":c[0]===null?"Skipped":"No data"}</b> ${esc(c[1])}</li>`).join("")}</ul>`:`<p><b>Fundamentals:</b> ${r.failed.length?"checked only for stocks that pass all 10 rules.":"could not be checked today, so this stock is not counted as screened."}</p>`;
 let pledges=load("pledges",{});
 const pledge=s=>{const p=pledges[s];return p&&Date.now()-p.at<90*864e5?p.v:""};
@@ -195,9 +201,9 @@ document.addEventListener("change",e=>{const s=e.target.dataset?.pledge;if(!s)re
   save("pledges",pledges);const open=[...document.querySelectorAll("#list details[open]")].map(d=>d.closest("article").dataset.sym);
   drawScan();for(const a of document.querySelectorAll("#list article"))if(open.includes(a.dataset.sym))a.querySelector("details").open=true;if(shown)drawGraph()});
 const why=r=>checksBeforeBuying(r)+whyTech(r)+sixList(r)+fund(r);
-const whyTech=r=>{const x=r.plans[$("type").value];if(!x)return `<p><b>No ${NAME[$("type").value].toLowerCase()} setup.</b> ${esc(r.noPlan[$("type").value])} Wait for a pattern before entering.</p>${r.tech?techList(r.tech.checks):""}`;
+const whyTech=r=>{const x=r.plans[$("type").value];if(x&&x.open)return `<p><b>Method:</b> the technical version that did best in the 9-year test.</p><ul>${x.checks.map(c=>`<li><b class="up">Yes</b> ${c[1]}</li>`).join("")}</ul><p><b>Buy:</b> ${x.why.entry}</p><p><b>Stop loss:</b> ${x.why.stop}</p><p><b>Target:</b> ${x.why.target}</p>${r.tech?techList(r.tech.checks):""}`;if(!x)return `<p><b>No ${NAME[$("type").value].toLowerCase()} setup.</b> ${esc(r.noPlan[$("type").value])} Wait for a pattern before entering.</p>${r.tech?techList(r.tech.checks):""}`;
   return `<p><b>Pattern:</b> ${x.pattern}, confirmed by ${x.score} of ${x.checks.length} checks.</p><p><b>Entry:</b> ${x.why.entry}</p><p><b>Stop loss:</b> ${x.why.stop}</p><p><b>Target:</b> ${x.why.target}</p><p><b>Technical checks: ${n(x.score/x.checks.length*100,0)}%</b></p><ul>${x.checks.map(c=>`<li><b class="${c[0]?"up":"down"}">${c[0]?"Yes":"No"}</b> ${c[1]}</li>`).join("")}</ul>`};
-const NAME={swing:"Swing",short:"Short term"},dt=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+const NAME={tested:"Tested swing",swing:"Swing",short:"Short term"},dt=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"});
 const LABEL={target:"Target reached",stop:"Stop loss hit",time:"Time ended",open:"Open",waiting:"Waiting for entry",expired:"Not entered",missed:"Not entered"};
 const sign=(v,d=1)=>(v>0?"+":v<0?"−":"")+n(Math.abs(v),d);
 const logicText=v=>`at least ${v.score} of 10 checks must confirm, the stop sits ${v.buf} ATR below support, and the target must be at least ${v.rr} times the risk`;
@@ -211,7 +217,17 @@ function story(p){
   if(p.status==="stop")return a+(p.exit<p.stop?`The price opened below the stop on ${dt(p.exitDate)}, at ₹${n(p.exit)}.`:`The price fell to the stop on ${dt(p.exitDate)}.`);
   return a+`Neither level was reached in the time allowed. Closed at ₹${n(p.exit)} on ${dt(p.exitDate)}.`;
 }
+function drawTested(){
+  const t=data.tested;if(!t){$("testedRes").innerHTML="";return}
+  const T=t.test,box=(k,lab)=>{const s=t.stats[k];return `<article class="card"><h2>${lab}</h2>${s.done?`<p><b>${s.target} of ${s.done}</b> finished picks reached +20%.</p><p class="${s.avgPct<0?"down":"up"}">Average ${sign(s.avgPct)}% a trade, before costs</p>`:"<p>No finished picks yet.</p>"}${s.done&&s.done<30?`<p class="mute">Too few to judge.</p>`:""}<dl class="plan">${item("Reached +20%",s.target)}${item("Stop loss",s.stop)}${item("Time ended",s.time)}${item("Open",s.open)}${item("Waiting",s.waiting)}</dl></article>`};
+  const last=t.picks.filter(p=>p.live).slice(0,30);
+  $("testedRes").innerHTML=`<h2>Tested swing</h2><p>In the 9-year test, ${n(T.target,0)}% of ${n(T.trades,0)} trades reached +20% and ${n(T.stop,0)}% hit the stop loss. The average was ${sign(T.avg,1)}% a trade after costs, ${sign(T.vsMarket,1)}% better than the average share, in about ${T.days} trading days. Wins averaged ${sign(T.win,1)}% and losses ${sign(T.loss,1)}%. It beat the average share in ${T.years} years, but lost money in ${T.lossYears}.</p>
+   <div class="grid">${box("live",`Since ${dt(t.liveFrom)}`)}${box("replay","60 days before that")}</div>
+   ${last.length?`<div class="grid">${last.map(p=>`<article class="card"><div class="row"><div><h2>${esc(p.symbol)}</h2><div class="mute">Picked ${dt(p.date)}</div></div><div class="price"><b class="${p.status==="target"?"up":p.status==="stop"?"down":""}">${{target:"Reached +20%",stop:"Stop loss hit",time:"Time ended",open:"Open",waiting:"Waiting for the open",skipped:"Skipped"}[p.status]}</b>${p.pct==null?"":`<div class="${p.pct<0?"down":"up"}">${sign(p.pct)}%</div>`}</div></div>${p.fill?`<dl class="plan">${item("Bought at","₹"+n(p.fill))}${item("Stop loss","₹"+n(p.stop))}${item("Target","₹"+n(p.target))}</dl>`:""}</article>`).join("")}</div>`:""}
+   <h2 style="margin-top:22px">Pattern-based picks</h2>`;
+}
 function drawResults(){
+  drawTested();
   const t=data.track;if(!t){$("today").innerHTML="<p>Results appear after the first scan.</p>";return}
   const src=$("src").value,on=s=>t.picks.filter(p=>p.src===src&&p.status===s&&p.exitDate===data.date),names=a=>a.length?`${a.length} (${a.slice(0,8).map(p=>esc(p.symbol)+" "+NAME[p.type].toLowerCase()).join(", ")}${a.length>8?" and more":""})`:"0";
   const fresh=t.picks.filter(p=>p.src===src&&p.date===data.date).length;
@@ -272,22 +288,23 @@ function spark(a){
 const item=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
 function drawScan(){
   const show=$("show").value,q=$("search").value.trim().toLowerCase(),type=$("type").value;
-  const key={six:r=>-six(r)*1000-both(r),score:r=>-both(r)*1000-tech(r)-(r.funda?.score??0),vol:r=>-r.volRatio,near:r=>-r.close/r.hi52,risk:r=>plan(r)?.pct??1e9,cap:r=>-(r.mcapCr||0)}[$("sort").value];
-  const all=(data.results||[]).filter(r=>show==="1"?r.failed.length===1:!r.failed.length),min=+show>1?+show:0;
-  const hit=all.filter(r=>min?both(r)>=min:show!=="setup"||r.plans[type]);
-  const rows=hit.filter(r=>(r.symbol+" "+r.name+" "+(r.plans[type]?.pattern||"")).toLowerCase().includes(q)).sort((a,b)=>key(a)-key(b)||!a.plans[type]-!b.plans[type]);
+  const key={tested:r=>-(r.tested||0),six:r=>-six(r)*1000-both(r),score:r=>-both(r)*1000-tech(r)-(r.funda?.score??0),vol:r=>-r.volRatio,near:r=>-r.close/r.hi52,risk:r=>plan(r)?.pct??1e9,cap:r=>-(r.mcapCr||0)}[$("sort").value];
+  const T=type==="tested",fm=+$("fmin").value;$("fminBox").hidden=!T;$("showBox").hidden=T;
+  const all=(data.results||[]).filter(r=>T?r.tested!=null:show==="1"?r.failed.length===1:!r.failed.length),min=T?0:+show>1?+show:0;
+  const hit=all.filter(r=>T?r.plans.tested&&(!fm||(r.funda?.score??0)>=fm):min?both(r)>=min:show!=="setup"||r.plans[type]);
+  const rows=hit.filter(r=>(r.symbol+" "+r.name+" "+(r.plans[type]?.pattern||"")).toLowerCase().includes(q)).sort((a,b)=>(T?-(a.tested||0)+(b.tested||0):key(a)-key(b))||!a.plans[type]-!b.plans[type]);
   const best=[...all].sort((a,b)=>both(b)-both(a))[0];
-  $("count").textContent=data.date?`${n(data.checked,0)} checked, ${all.length} ${show==="1"?"missed one rule":"passed your 10 rules"}${min?`, ${hit.length} scored ${min}% or more on both technical and fundamental checks`:""}.`:"";
+  $("count").textContent=T?(data.date?`${all.length} shares passed the tested technical rules today. ${fm?`${hit.length} of them also scored ${fm}% or more on fundamentals.`:""}`:""):data.date?`${n(data.checked,0)} checked, ${all.length} ${show==="1"?"missed one rule":"passed your 10 rules"}${min?`, ${hit.length} scored ${min}% or more on both technical and fundamental checks`:""}.`:"";
   $("list").innerHTML=rows.map(r=>{const p=plan(r),x=r.plans[type];return `<article class="card" data-sym="${esc(r.symbol)}">
    <div class="row"><div><h2>${esc(r.symbol)}</h2><div class="mute name">${esc(r.name)}</div></div>${priceBox(r)}</div>
    ${r.failed.length?`<p class="mute">Missed: ${RULES[r.failed[0]-1]}</p>`:""}${spark(r.chart.c.slice(-60))}
-   ${p?`<p><b class="up">Entry ready: ${x.pattern}</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${liveNote(r,p)}<dl class="plan">${planItems(p)}</dl><details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`:`<p><b>Watch: no ${NAME[type].toLowerCase()} entry yet</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${watch(r)}<details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`}
+   ${p?`<p><b class="up">${x.open?`Rose ${n(r.rise,0)}% over the past year`:`Entry ready: ${x.pattern}`}</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${liveNote(r,p)}<dl class="plan">${planItems(p)}</dl><details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`:`<p><b>Watch: no ${NAME[type].toLowerCase()} entry yet</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${watch(r)}<details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`}
    ${flagLine(r)}<div class="actions"><button data-graph="${esc(r.symbol)}">View graph</button>${p?`<button class="primary" data-add="${esc(r.symbol)}">Add trade</button>`:""}</div></article>`}).join("")||(data.date?min&&!q?`<p><b>No share scored ${min}% on both today.</b> ${min===98?"This is a very strict filter, so many days will have none. ":""}${best&&both(best)?`The closest is ${esc(best.symbol)}: technical ${n(tech(best),0)}%, fundamental ${best.funda.score}%.`:""} Choose a lower score under “Show” to see more.</p>`:`<p>${show==="setup"?`No share has a ${NAME[type].toLowerCase()} entry now. Try the other trade type, or “80% or more on both” for shares to watch.`:"No shares to show. Try another option under “Show”."}</p>`:"");
 }
 function drawTrades(){
   $("tradeList").innerHTML=trades.map((t,i)=>{const c=live(t.symbol)?.[0]??data.prices?.[t.symbol],pl=c==null?null:(c-t.entry)*t.qty;
    const s=c==null?"no current price":c<=t.stop?"at or below stop":c>=t.target?"target reached":"open";
-   return `<article class="card"><div class="row"><div><h2>${esc(t.symbol)}</h2><div class="mute">${t.type==="short"?"Short term":"Swing"}, ${s}</div></div><div class="price"><b>${c==null?"–":"₹"+n(c)}</b>${pl==null?"":`<div class="${pl<0?"down":"up"}">${pl<0?"−":"+"}₹${n(Math.abs(pl),0)}</div>`}</div></div>
+   return `<article class="card"><div class="row"><div><h2>${esc(t.symbol)}</h2><div class="mute">${NAME[t.type]||"Swing"}, ${s}</div></div><div class="price"><b>${c==null?"–":"₹"+n(c)}</b>${pl==null?"":`<div class="${pl<0?"down":"up"}">${pl<0?"−":"+"}₹${n(Math.abs(pl),0)}</div>`}</div></div>
    <dl class="plan">${item("Bought at","₹"+n(t.entry))}${item("Stop","₹"+n(t.stop))}${item("Target","₹"+n(t.target))}${item("Quantity",n(t.qty,0))}${item("Cost","₹"+n(t.qty*t.entry,0))}${item("Added",esc(t.date))}</dl>
    <div class="actions"><button data-edit="${i}">Edit</button><button data-del="${i}">Remove</button></div></article>`}).join("")||"<p>No trades yet. Choose “Add trade” on a stock in the Scan tab.</p>";
 }
@@ -306,7 +323,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   if(d.edit!=null){$("dNote").textContent="";editing={i:+d.edit,t:trades[d.edit]};openTrade(editing.t)}
   if(d.del!=null&&confirm("Remove this trade?")){trades.splice(+d.del,1);save("trades",trades);drawTrades()}});
 function tab(t){for(const b of document.querySelectorAll("[data-tab]")){b.setAttribute("aria-selected",b.dataset.tab===t);$(b.dataset.tab).hidden=b.dataset.tab!==t}}
-for(const i of["type","show","sort","search","capital","risk"])$(i).oninput=()=>{save("settings",{capital:+$("capital").value,risk:+$("risk").value,type:$("type").value});drawScan();if(shown)drawGraph()};
+for(const i of["type","fmin","show","sort","search","capital","risk"])$(i).oninput=()=>{save("settings",{capital:+$("capital").value,risk:+$("risk").value,type:$("type").value,fmin:$("fmin").value});drawScan();if(shown)drawGraph()};
 for(const i of["src","stat"])$(i).oninput=drawResults;
 async function refresh(){
   let msg="";

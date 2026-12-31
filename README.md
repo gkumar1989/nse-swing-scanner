@@ -23,6 +23,10 @@ On iPhone Safari choose Share, then "Add to Home Screen".
 Install Python from python.org, unzip this folder and double-click `Start-Windows.bat`.
 The app opens at http://localhost:7860 and updates only while that window is open.
 
+## Tested swing
+
+The default list. It is the technical version that did best on 9 years of prices (see `bt2.py` on the `research` branch), and its rules are in `tested.py`. Fundamentals can be added as a second filter in the app.
+
 ## Change the rules
 
 Edit the numbers at the top of `scanner.py`. Fundamental limits are at the top of `fundamentals.py`. Chart patterns, indicators and trade levels are in `ta.py`. The settings it can switch between are in `tracker.py`.

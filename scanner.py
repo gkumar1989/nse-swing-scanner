@@ -1,6 +1,7 @@
 """Daily NSE swing scan. Applies 10 rules and writes data/data.json."""
 import json
 import os
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -10,11 +11,12 @@ import pandas as pd
 import company as company_checks
 import fundamentals
 import ta
+import tested
 import tracker
 
 IST = timezone(timedelta(hours=5, minutes=30))
 OUT = Path(__file__).parent / "data" / "data.json"
-FORMAT = 9
+FORMAT = 10
 CHART_DAYS = 160
 CRORE = 1e7
 
@@ -206,7 +208,7 @@ def run():
     days = pd.Series([f.index[-1].date() for f in frames.values()])
     day = days.mode().iloc[-1]  # the trading day most stocks have
     results, prices, checked = [], {}, 0
-    bars, passed = {}, {}
+    bars, passed, tflags = {}, {}, {}
     for s, f in frames.items():
         f = f[[d.date() <= day for d in f.index]]
         if len(f):
@@ -224,19 +226,28 @@ def run():
             cap = lookup_mcap(s)
             r = evaluate(f, cap)
         passed[sym] = passing_days(f, cap)
+        if cap and len(f) >= YEAR + 21:
+            tflags[sym] = tested.flags(f, cap, sys.modules[__name__])
         if len(r["failed"]) <= 1:
             results.append({"symbol": sym, "name": name, **r})
     results.sort(key=lambda r: (len(r["failed"]), -r["volRatio"]))
     seen = pd.Series([d for b in bars.values() for d in b.days]).value_counts()
     calendar = sorted(seen[seen >= len(bars) * .5].index)
-    checked_ok = [r["symbol"] for r in results if not r["failed"]]
+    chosen = tested.select(tflags)
+    today = chosen.get(str(day), {})
+    trec = tested.update(OUT.with_name("tested.json"), bars, chosen, calendar)
+    for r in results:
+        if r["symbol"] in today:
+            r["tested"] = round(today[r["symbol"]], 3)
+            r["rise"] = round(float(tflags[r["symbol"]].loc[str(day), "mom"]) * 100, 1)
+    checked_ok = [r["symbol"] for r in results if not r["failed"] or "tested" in r]
     company = fundamentals.check_all(checked_ok, OUT.with_name("fundamentals.json"), day,
                                      {r["symbol"]: r["mcapCr"] for r in results})
     scores = {s: x["score"] for s, x in company.items() if x}
     record = tracker.update(OUT.with_name("record.json"), bars, passed, calendar, scores)
     for r in results:
         b, r["funda"] = bars[r["symbol"]], company.get(r["symbol"])
-        r["company"] = None if r["failed"] else company_checks.one(r["symbol"], r["name"], day, r["funda"])
+        r["company"] = None if r["failed"] and "tested" not in r else company_checks.one(r["symbol"], r["name"], day, r["funda"])
         r["chart"], r["plans"], r["noPlan"] = chart(frames[r["symbol"] + ".NS"].iloc[:len(b.c)], b), {}, {}
         cut = max(0, len(b.c) - CHART_DAYS)
         r["tech"] = ta.overview(b, len(b.c) - 1)
@@ -250,10 +261,22 @@ def run():
                 r["plans"][kind] = p
             else:
                 r["noPlan"][kind] = reason
+        if "tested" in r:
+            x = tested.plan(b, len(b.c) - 1)
+            if x:
+                r["plans"]["tested"] = {**x, "open": True, "pattern": "Tested swing", "score": 2, "start": len(r["chart"]["c"]) - 45,
+                    "lines": [], "boxes": [], "zones": [], "checks": [
+                        [True, "Passes scan rules 1 to 9. The volume rule is not needed, as it did not help in testing."],
+                        [True, f"Its rise over the past year, skipping the last month, beats {r['tested'] * 100:.0f}% of the shares that pass."]],
+                    "why": {"entry": f"Buy at the next trading day's open. The levels here use today's close of ₹{x['entry']:,.2f}.",
+                            "stop": f"3 ATR below your buy price, about ₹{x['room']:,.2f} a share. ATR is the average daily movement over 14 days, so normal swings are less likely to stop you out.",
+                            "target": "20% above your buy price. If neither level is reached in 60 trading days, sell at that day's close."}}
+            else:
+                r["noPlan"]["tested"] = "Its daily swings are too large: the stop would be more than 25% below the buy price."
     # Of the stocks that missed one rule, keep only those with a setup, so the page stays light.
     passed_all = [r for r in results if not r["failed"]]
-    results = passed_all + [r for r in results if r["failed"] and r["plans"]][:60]
-    data = {"format": FORMAT, "track": tracker.report(record), "date": str(day), "scannedAt": datetime.now(IST).isoformat(timespec="minutes"),
+    results = passed_all + [r for r in results if r["failed"] and "tested" in r] + [r for r in results if r["failed"] and "tested" not in r and r["plans"]][:60]
+    data = {"format": FORMAT, "track": tracker.report(record), "tested": tested.report(trec), "date": str(day), "scannedAt": datetime.now(IST).isoformat(timespec="minutes"),
             "checked": checked, "results": results, "prices": prices}
     tmp = OUT.with_suffix(".tmp")
     tmp.write_text(json.dumps(data, allow_nan=False))
@@ -266,7 +289,7 @@ def todo(data):
     """Shares that passed the rules but still lack company data. Gives up after 3 tries a day."""
     if data.get("tries", 0) >= 3:
         return []
-    return [r for r in data.get("results", []) if not r["failed"] and (
+    return [r for r in data.get("results", []) if (not r["failed"] or "tested" in r) and (
         not r.get("funda") or r["funda"].get("partial") or not (r.get("company") or {}).get("dated"))]
 
 
