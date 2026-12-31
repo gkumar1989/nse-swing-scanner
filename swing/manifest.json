@@ -1,0 +1,4 @@
+{"name": "Tested Swing", "short_name": "Tested Swing", "start_url": "./", "scope": "./",
+ "display": "standalone", "background_color": "#f3f5f4", "theme_color": "#8f1166",
+ "icons": [{"src": "icon-swing-192.png", "sizes": "192x192", "type": "image/png"},
+           {"src": "icon-swing-512.png", "sizes": "512x512", "type": "image/png"}]}

@@ -37,6 +37,18 @@ site = here / "site"
 site.mkdir(exist_ok=True)
 for name in ("index.html", "manifest.json", "icon-192.png", "icon-512.png"):
     shutil.copy(here / name, site / name)
+# The separate Tested Swing app: the same page, limited to the tested list.
+swing = site / "swing"
+swing.mkdir(exist_ok=True)
+page = (here / "index.html").read_text()
+for old, new in (('<html lang="en">', '<html lang="en" data-only="tested">'), ("<title>NSE Swing Scanner</title>", "<title>Tested Swing</title>"),
+                 ("<h1>NSE Swing Scanner</h1>", "<h1>Tested Swing</h1>"), ('fetch("data",', 'fetch("../data",'),
+                 ('href="icon-192.png"', 'href="icon-swing-192.png"'), ('content="#0b6b50"', 'content="#8f1166"')):
+    assert old in page, old
+    page = page.replace(old, new)
+(swing / "index.html").write_text(page)
+for name in ("manifest.json", "icon-swing-192.png", "icon-swing-512.png"):
+    shutil.copy(here / "swing" / name, swing / name)
 data = json.loads(scanner.OUT.read_text()) if scanner.OUT.exists() else {}
 (site / "data").write_text(json.dumps({**data, "live": live, "status": {"scanning": False, "error": error}}))
 if error:

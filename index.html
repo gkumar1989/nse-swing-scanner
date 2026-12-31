@@ -10,7 +10,7 @@
 <style>
 :root{--bg:#f3f5f4;--card:#fff;--ink:#17211d;--mute:#5d6b65;--line:#dbe2de;--accent:#0b6b50;--on:#fff;--up:#0a7a45;--down:#bb2f2f;--warn:#fff3d6;--warnink:#6b4a00;--swing:#2458c7;--short:#b95a00;--pat:#c2188b;--ma1:#8a4fc4;--ma2:#7d8a84}
 @media(prefers-color-scheme:dark){:root{--bg:#111714;--card:#1a221e;--ink:#e9efec;--mute:#9daca5;--line:#2d3833;--accent:#5fd0a8;--on:#0d1a15;--up:#59cf93;--down:#ff8b85;--warn:#3a2f12;--warnink:#f5d88d;--swing:#86aeff;--short:#ffae5c;--pat:#ff7ccb;--ma1:#cda2f5;--ma2:#8b9992}}
-*{box-sizing:border-box}[hidden]{display:none!important}
+html[data-only] .full{display:none!important}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 main,.top{max-width:1180px;margin:auto;padding:16px}
 h1{font-size:22px;margin:0}h2{font-size:18px;margin:0}p{margin:6px 0}
@@ -62,39 +62,42 @@ ol li{margin:8px 0}
   <div id="notice" class="notice" hidden></div>
   <section id="scan">
     <div class="controls">
-      <label>Trade type<select id="type"><option value="tested">Tested swing</option><option value="swing">Swing</option><option value="short">Short term</option></select></label>
+      <label class="full">Trade type<select id="type"><option value="tested">Tested swing</option><option value="swing">Swing</option><option value="short">Short term</option></select></label>
       <label id="fminBox">Fundamentals<select id="fmin"><option value="80">80% or more</option><option value="70">70% or more</option><option value="60">60% or more</option><option value="0">Not needed</option></select></label>
-      <label id="showBox">Show<select id="show"><option value="80">80% or more on both</option><option value="90">90% or more on both</option><option value="98">98% or more on both</option><option value="setup">Entry ready now</option><option value="0">All 10 rules</option><option value="1">Missed one rule, with a setup</option></select></label>
-      <label>Sort by<select id="sort"><option value="score">Best scores</option><option value="six">Most of 6 signals</option><option value="vol">Volume rise</option><option value="near">Nearest to high</option><option value="risk">Smallest risk</option><option value="cap">Market cap</option></select></label>
+      <label id="showBox" class="full">Show<select id="show"><option value="80">80% or more on both</option><option value="90">90% or more on both</option><option value="98">98% or more on both</option><option value="setup">Entry ready now</option><option value="0">All 10 rules</option><option value="1">Missed one rule, with a setup</option></select></label>
+      <label class="full">Sort by<select id="sort"><option value="score">Best scores</option><option value="six">Most of 6 signals</option><option value="vol">Volume rise</option><option value="near">Nearest to high</option><option value="risk">Smallest risk</option><option value="cap">Market cap</option></select></label>
       <label>Capital (₹)<input id="capital" type="number" min="0" inputmode="numeric"></label>
       <label>Risk per trade (%)<input id="risk" type="number" min="0" max="100" step="0.25" inputmode="decimal"></label>
       <label>Search<input id="search" type="search" placeholder="Name or pattern"></label>
     </div>
     <div class="mute" id="count"></div>
+    <p class="notice" id="recent" hidden></p>
     <div class="grid" id="list"></div>
   </section>
   <section id="results" hidden>
+    <div id="testedRes"></div>
+    <div class="full">
     <div class="controls">
       <label>Picks<select id="src"><option value="strict">Screened at 98%</option><option value="live">All new setups</option><option value="replay">Past replay</option></select></label>
       <label>Show<select id="stat"><option value="">All results</option><option value="target">Target reached</option><option value="stop">Stop loss hit</option><option value="time">Time ended</option><option value="open">Open</option><option value="waiting">Waiting for entry</option><option value="expired">Not entered</option></select></label>
     </div>
-    <div id="testedRes"></div>
     <p class="mute" id="srcNote"></p>
     <h2>Latest trading day</h2><div id="today"></div><div class="grid" id="stats"></div>
     <h2 style="margin-top:22px">Which patterns worked</h2><div id="byPattern"></div>
     <h2 style="margin-top:22px">Picks</h2><div class="grid" id="picks"></div>
     <h2 style="margin-top:22px">Changes to the logic</h2><div id="changes"></div>
+    </div>
   </section>
   <section id="trades" hidden><p class="mute">Trades are saved only in this browser. Prices are today's when available, otherwise the last close.</p><div class="grid" id="tradeList"></div></section>
   <section id="rules" hidden class="card">
     <h2>Scan rules</h2><ol id="ruleList"></ol>
-    <h2>How the trade plan is worked out</h2>
-    <div id="logic"></div>
+    <div class="full"><h2>How the trade plan is worked out</h2>
+    <div id="logic"></div></div>
     <h2>Tested swing</h2>
     <p>The technical version that did best when 54 versions were tested on 9 years of NSE prices. It was chosen on 2018 to 2021 and then checked on 2022 to 2026.</p>
     <p><b>Shares:</b> pass scan rules 1 to 9 (the volume rule is not needed), and their rise over the past year, skipping the last month, is in the top quarter of the shares that pass. <b>Buy</b> at the next open. <b>Stop loss</b> 3 ATR below the buy price. <b>Target</b> 20% above it. <b>Sell</b> after 60 trading days if neither is reached.</p>
     <p><b>Fundamentals</b> can be added as a second filter. They did not improve results in testing, so treat them as a quality check, not a promise.</p>
-    <h2>Chart patterns</h2>
+    <div class="full"><h2>Chart patterns</h2>
     <p><b>Swing:</b> cup and handle, volatility contraction, ascending triangle, double bottom, flat base, and retests of a fair value gap or order block.</p>
     <p><b>Short term:</b> bull flag, liquidity sweep, and retests of a fair value gap, an order block or the 20 EMA. A retest must end with a hammer, a bullish engulfing candle or a strong close.</p>
     <h2>Price-action terms</h2>
@@ -105,21 +108,21 @@ ol li{margin:8px 0}
     <p><b>Six signals:</b> MACD, Bollinger Bands, support and resistance, FVG, order block and breakaway gap. They are shown beside the 10 technical checks and do not change that score.</p>
     <h2>Ten confirming checks</h2>
     <p>RSI (14) between 50 and 75, MACD above its signal line, ADX (14) at 20 or more with buyers stronger, price above the 20 EMA, rising volume, OBV above its 20-day average, Supertrend up, price above VWAP, a recent break of structure, and a pullback of no more than 61.8% (Fibonacci).</p>
-    <h2>Ten fundamental checks</h2>
+    </div><h2>Ten fundamental checks</h2>
     <p>Return on equity 15% or more, debt to equity 1 or less, quarterly sales and profit each up 10% or more over a year, net margin 8% or more, positive cash from the business, current ratio 1 or more, P/E up to 40, higher yearly profit than at the start of the last 3 reports, and no loss in the last 4 quarters.</p>
     <p>Debt, cash and current ratio are skipped for banks and finance companies. Missing data counts as not confirmed.</p>
-    <h2>How shares are chosen</h2>
+    <div class="full"><h2>How shares are chosen</h2>
     <p>A share must first pass your 10 scan rules. It is then scored on 10 technical and 10 fundamental checks. “Entry ready” means a chart pattern also gives an entry, stop loss and target. “Watch” means the share is strong, but has no entry yet.</p>
-    <h2>Checks before buying</h2>
+    </div><h2>Checks before buying</h2>
     <p><b>Promoter and insider holding</b> below 35% is flagged. <b>Results</b> due within 14 days are flagged, because the price can jump past a stop loss. <b>News</b> from the last 30 days is flagged when a headline has a word such as fraud, SEBI, default or resigns. This word check can miss bad news, so read the headlines.</p>
     <p><b>Pledged shares</b> must be checked by you, because NSE does not allow automatic collection. Your answer is saved on this phone for 90 days. None of these checks changes the scores.</p>
-    <h2>What 98% means</h2>
+    <div class="full"><h2>What 98% means</h2>
     <p>The score is the share of checks passed. With 10 checks, 98% means passing all of them, on both sides. <b>It is not a 98% chance of profit.</b> The Results tab shows how often these shares really reach their targets.</p>
-    <p class="mute">These are calculations, not advice. Gaps can cause bigger losses than planned. Check the chart, news and results dates before trading.</p>
+    </div><p class="mute">These are calculations, not advice. Gaps can cause bigger losses than planned. Check the chart, news and results dates before trading.</p>
   </section>
 </main>
 <dialog id="graph"><div class="row"><div><h2 id="gTitle"></h2><div class="mute" id="gRead"></div></div><button id="gClose">Close</button></div>
-  <div class="seg"><button data-type="tested">Tested</button><button data-type="swing">Swing</button><button data-type="short">Short term</button></div>
+  <div class="seg"><button data-type="tested">Tested</button><button class="full" data-type="swing">Swing</button><button class="full" data-type="short">Short term</button></div>
   <div id="plot"></div>
   <div class="legend"><span><i style="background:var(--pat)"></i>Chart pattern</span><span><i style="background:var(--short)"></i>20 EMA</span><span><i style="background:var(--swing)"></i>50 EMA</span><span><i style="background:var(--ma1)"></i>150 SMA</span><span><i style="background:var(--ma2)"></i>200 SMA</span><span><i style="background:var(--down)"></i>VWAP</span><span><i style="background:var(--mute)"></i>Bollinger Bands</span><span>Shaded boxes: FVG, order block (OB), breakaway gap (BAG)</span><span>Dotted: support or resistance</span></div>
   <dl class="plan" id="gPlan"></dl><div class="why" id="gWhy"></div>
@@ -140,7 +143,7 @@ const n=(v,d=2)=>Number(v).toLocaleString("en-IN",{minimumFractionDigits:d,maxim
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 let picked=false,data={},trades=load("trades",[]),editing=null;
-const set=load("settings",{capital:100000,risk:1});$("type").value=set.type||"tested";$("fmin").value=set.fmin??"80";$("capital").value=set.capital;$("risk").value=set.risk;
+const set=load("settings",{capital:100000,risk:1});$("type").value=document.documentElement.dataset.only||set.type||"tested";$("fmin").value=set.fmin??"80";$("capital").value=set.capital;$("risk").value=set.risk;
 $("ruleList").innerHTML=RULES.map(r=>`<li>${r}</li>`).join("");
 
 const live=s=>data.live&&data.live.date>data.date?data.live.prices[s]:null;
@@ -224,7 +227,7 @@ function drawTested(){
   $("testedRes").innerHTML=`<h2>Tested swing</h2><p>In the 9-year test, ${n(T.target,0)}% of ${n(T.trades,0)} trades reached +20% and ${n(T.stop,0)}% hit the stop loss. The average was ${sign(T.avg,1)}% a trade after costs, ${sign(T.vsMarket,1)}% better than the average share, in about ${T.days} trading days. Wins averaged ${sign(T.win,1)}% and losses ${sign(T.loss,1)}%. It beat the average share in ${T.years} years, but lost money in ${T.lossYears}.</p>
    <div class="grid">${box("live",`Since ${dt(t.liveFrom)}`)}${box("replay","60 days before that")}</div>
    ${last.length?`<div class="grid">${last.map(p=>`<article class="card"><div class="row"><div><h2>${esc(p.symbol)}</h2><div class="mute">Picked ${dt(p.date)}</div></div><div class="price"><b class="${p.status==="target"?"up":p.status==="stop"?"down":""}">${{target:"Reached +20%",stop:"Stop loss hit",time:"Time ended",open:"Open",waiting:"Waiting for the open",skipped:"Skipped"}[p.status]}</b>${p.pct==null?"":`<div class="${p.pct<0?"down":"up"}">${sign(p.pct)}%</div>`}</div></div>${p.fill?`<dl class="plan">${item("Bought at","₹"+n(p.fill))}${item("Stop loss","₹"+n(p.stop))}${item("Target","₹"+n(p.target))}</dl>`:""}</article>`).join("")}</div>`:""}
-   <h2 style="margin-top:22px">Pattern-based picks</h2>`;
+   <h2 class="full" style="margin-top:22px">Pattern-based picks</h2>`;
 }
 function drawResults(){
   drawTested();
@@ -289,7 +292,7 @@ const item=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
 function drawScan(){
   const show=$("show").value,q=$("search").value.trim().toLowerCase(),type=$("type").value;
   const key={tested:r=>-(r.tested||0),six:r=>-six(r)*1000-both(r),score:r=>-both(r)*1000-tech(r)-(r.funda?.score??0),vol:r=>-r.volRatio,near:r=>-r.close/r.hi52,risk:r=>plan(r)?.pct??1e9,cap:r=>-(r.mcapCr||0)}[$("sort").value];
-  const T=type==="tested",fm=+$("fmin").value;$("fminBox").hidden=!T;$("showBox").hidden=T;
+  const T=type==="tested",fm=+$("fmin").value,rp=data.tested?.stats?.replay;$("recent").hidden=!(T&&rp?.done>=20&&rp.avgPct<0);if(rp)$("recent").textContent=`Recent results are weak: in the 60 trading days before ${dt(data.tested.liveFrom)}, ${rp.target} of ${rp.done} finished trades reached +20%, and the average was ${sign(rp.avgPct)}% a trade. The 9-year test also had losing years. Consider paper trading first.`;$("fminBox").hidden=!T;$("showBox").hidden=T;
   const all=(data.results||[]).filter(r=>T?r.tested!=null:show==="1"?r.failed.length===1:!r.failed.length),min=T?0:+show>1?+show:0;
   const hit=all.filter(r=>T?r.plans.tested&&(!fm||(r.funda?.score??0)>=fm):min?both(r)>=min:show!=="setup"||r.plans[type]);
   const rows=hit.filter(r=>(r.symbol+" "+r.name+" "+(r.plans[type]?.pattern||"")).toLowerCase().includes(q)).sort((a,b)=>(T?-(a.tested||0)+(b.tested||0):key(a)-key(b))||!a.plans[type]-!b.plans[type]);
@@ -297,7 +300,7 @@ function drawScan(){
   $("count").textContent=T?(data.date?`${all.length} shares passed the tested technical rules today. ${fm?`${hit.length} of them also scored ${fm}% or more on fundamentals.`:""}`:""):data.date?`${n(data.checked,0)} checked, ${all.length} ${show==="1"?"missed one rule":"passed your 10 rules"}${min?`, ${hit.length} scored ${min}% or more on both technical and fundamental checks`:""}.`:"";
   $("list").innerHTML=rows.map(r=>{const p=plan(r),x=r.plans[type];return `<article class="card" data-sym="${esc(r.symbol)}">
    <div class="row"><div><h2>${esc(r.symbol)}</h2><div class="mute name">${esc(r.name)}</div></div>${priceBox(r)}</div>
-   ${r.failed.length?`<p class="mute">Missed: ${RULES[r.failed[0]-1]}</p>`:""}${spark(r.chart.c.slice(-60))}
+   ${r.failed.length&&!T?`<p class="mute">Missed: ${RULES[r.failed[0]-1]}</p>`:""}${spark(r.chart.c.slice(-60))}
    ${p?`<p><b class="up">${x.open?`Rose ${n(r.rise,0)}% over the past year`:`Entry ready: ${x.pattern}`}</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${liveNote(r,p)}<dl class="plan">${planItems(p)}</dl><details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`:`<p><b>Watch: no ${NAME[type].toLowerCase()} entry yet</b><br>Technical ${n(tech(r),0)}%, fundamental ${r.funda?r.funda.score+"%":"not checked"}<br>Six signals: ${six(r)} of 6</p>${watch(r)}<details class="why"><summary>Reasons and checks</summary>${why(r)}</details>`}
    ${flagLine(r)}<div class="actions"><button data-graph="${esc(r.symbol)}">View graph</button>${p?`<button class="primary" data-add="${esc(r.symbol)}">Add trade</button>`:""}</div></article>`}).join("")||(data.date?min&&!q?`<p><b>No share scored ${min}% on both today.</b> ${min===98?"This is a very strict filter, so many days will have none. ":""}${best&&both(best)?`The closest is ${esc(best.symbol)}: technical ${n(tech(best),0)}%, fundamental ${best.funda.score}%.`:""} Choose a lower score under “Show” to see more.</p>`:`<p>${show==="setup"?`No share has a ${NAME[type].toLowerCase()} entry now. Try the other trade type, or “80% or more on both” for shares to watch.`:"No shares to show. Try another option under “Show”."}</p>`:"");
 }
